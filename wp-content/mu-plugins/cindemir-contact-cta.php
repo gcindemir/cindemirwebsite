@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Cindemir Contact CTAs
  * Description: Always-visible Call / WhatsApp / Contact actions on every language and viewport.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Author: Cindemir Hukuk Bürosu
  */
 
@@ -114,59 +114,89 @@ function cindemir_cta_is_contact_page(): bool {
 
 function cindemir_cta_icon( string $name ): string {
 	if ( 'phone' === $name ) {
-		return '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24 11.36 11.36 0 0 0 3.58.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11.36 11.36 0 0 0 .57 3.58 1 1 0 0 1-.25 1.01z"/></svg>';
+		return '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24 11.36 11.36 0 0 0 3.58.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11.36 11.36 0 0 0 .57 3.58 1 1 0 0 1-.25 1.01z"/></svg>';
 	}
 	if ( 'wa' === $name ) {
-		return '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12.04 2C6.58 2 2.15 6.4 2.15 11.84c0 1.77.46 3.45 1.28 4.92L2 22l5.4-1.4a10 10 0 0 0 4.64 1.18h.01c5.46 0 9.89-4.4 9.89-9.84C21.94 6.4 17.5 2 12.04 2m5.76 14.16c-.24.68-1.4 1.26-1.94 1.34-.5.08-1.12.11-1.81-.11-.42-.13-.95-.31-1.64-.61-2.89-1.25-4.77-4.16-4.92-4.35-.14-.2-1.18-1.57-1.18-3 0-1.42.75-2.12 1.01-2.41.26-.29.57-.36.76-.36h.55c.17 0 .41-.07.64.49.24.58.82 2 .89 2.15.07.15.12.32.02.51-.1.2-.15.32-.3.49-.14.17-.3.38-.43.51-.14.13-.29.28-.12.54.16.26.73 1.2 1.57 1.95 1.08.96 1.99 1.26 2.27 1.4.28.14.44.12.6-.07.16-.2.7-.81.88-1.09.19-.27.37-.23.62-.14.26.1 1.64.77 1.92.91.28.14.46.21.53.32.07.12.07.68-.17 1.36"/></svg>';
+		return '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12.04 2C6.58 2 2.15 6.4 2.15 11.84c0 1.77.46 3.45 1.28 4.92L2 22l5.4-1.4a10 10 0 0 0 4.64 1.18h.01c5.46 0 9.89-4.4 9.89-9.84C21.94 6.4 17.5 2 12.04 2m5.76 14.16c-.24.68-1.4 1.26-1.94 1.34-.5.08-1.12.11-1.81-.11-.42-.13-.95-.31-1.64-.61-2.89-1.25-4.77-4.16-4.92-4.35-.14-.2-1.18-1.57-1.18-3 0-1.42.75-2.12 1.01-2.41.26-.29.57-.36.76-.36h.55c.17 0 .41-.07.64.49.24.58.82 2 .89 2.15.07.15.12.32.02.51-.1.2-.15.32-.3.49-.14.17-.3.38-.43.51-.14.13-.29.28-.12.54.16.26.73 1.2 1.57 1.95 1.08.96 1.99 1.26 2.27 1.4.28.14.44.12.6-.07.16-.2.7-.81.88-1.09.19-.27.37-.23.62-.14.26.1 1.64.77 1.92.91.28.14.46.21.53.32.07.12.07.68-.17 1.36"/></svg>';
 	}
-	return '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2m0 4-8 5L4 8V6l8 5 8-5z"/></svg>';
+	return '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2m0 4-8 5L4 8V6l8 5 8-5z"/></svg>';
 }
 
 function cindemir_cta_css(): string {
 	return <<<'CSS'
-.cdm-cta-bar{display:none}
-.cindemir-contact-hero h2,.cindemir-contact-hero h2.elementor-heading-title{color:#fff!important}
+:root{--cdm-teal:#2e5f5f;--cdm-teal-deep:#244c4c;--cdm-teal-soft:#eef5f5;--cdm-ink:#1a3333;--cdm-line:#d4e3e3;--cdm-paper:#fff}
+html body div.joinchat,html body div.joinchat.joinchat--right,html body .joinchat .joinchat__button{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;width:0!important;height:0!important}
+.cdm-cta-bar{position:fixed;z-index:1000000;display:flex;align-items:stretch;box-sizing:border-box;font-family:Inter,"Helvetica Neue",Arial,sans-serif;background:var(--cdm-paper);border:1px solid var(--cdm-line);box-shadow:0 10px 28px rgba(46,95,95,.14)}
+.cdm-cta-bar a{display:flex;align-items:center;justify-content:center;min-width:0;color:var(--cdm-teal)!important;text-decoration:none!important;font-weight:600;letter-spacing:.01em;line-height:1.15;box-sizing:border-box}
+.cdm-cta-bar a svg{flex:0 0 auto;display:block}
+.cdm-cta-bar a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cdm-cta-bar a:hover,.cdm-cta-bar a:focus-visible{background:var(--cdm-teal-soft);color:var(--cdm-ink)!important}
+.cdm-cta-bar a.cdm-cta-bar__wa{background:var(--cdm-teal);color:#fff!important}
+.cdm-cta-bar a.cdm-cta-bar__wa:hover,.cdm-cta-bar a.cdm-cta-bar__wa:focus-visible{background:var(--cdm-teal-deep);color:#fff!important}
+.cdm-cta-bar a:focus-visible{outline:2px solid var(--cdm-teal);outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+	.cdm-cta-bar a,.cdm-cta-band__actions a,.cindemir-contact-item a[href^="tel"],.cindemir-contact-wa a{transition:background-color .18s ease,color .18s ease,border-color .18s ease,transform .18s ease}
+	.cdm-cta-bar a:active{transform:scale(.98)}
+}
+.cindemir-contact-hero h2,.cindemir-contact-hero h2.elementor-heading-title{color:#fff!important;letter-spacing:.01em}
 .cindemir-contact-hero p{color:#fff!important}
-.cindemir-contact-item a[href^="tel"]{display:inline-flex;align-items:center;gap:6px;background:#2e5f5f;color:#fff!important;padding:8px 14px;border-radius:8px;font-weight:600;text-decoration:none!important}
-.cindemir-contact-wa a{display:inline-flex!important;align-items:center;gap:6px;background:#25d366!important;color:#fff!important;padding:10px 16px;border-radius:8px;font-weight:600;text-decoration:none!important}
-.cindemir-contact-item a[href^="mailto"]{color:#2e5f5f!important;font-weight:600;text-decoration:underline}
-.cdm-cta-band{margin:28px 0 12px;padding:20px 18px;border:1px solid #d9e6e6;border-radius:14px;background:#f7fbfb;text-align:center}
-.cdm-cta-band p{margin:0 0 8px;color:#2e5f5f}
-.cdm-cta-band__lead{font-size:1.05rem;font-weight:700}
-.cdm-cta-band__actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
-.cdm-cta-band__actions a{display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:8px;font-weight:600;text-decoration:none!important;line-height:1.2}
-.cdm-cta-band__call{background:#2e5f5f;color:#fff!important}
-.cdm-cta-band__wa{background:#25d366;color:#fff!important}
-.cdm-cta-band__contact{background:#fff;color:#2e5f5f!important;border:1px solid #2e5f5f}
+.cindemir-contact-item a[href^="tel"]{display:inline-flex;align-items:center;gap:8px;background:transparent;color:var(--cdm-teal)!important;border:1px solid var(--cdm-teal);padding:7px 14px;border-radius:999px;font-weight:600;text-decoration:none!important;font-size:13px}
+.cindemir-contact-item a[href^="tel"]:hover{background:var(--cdm-teal);color:#fff!important}
+.cindemir-contact-wa a{display:inline-flex!important;align-items:center;gap:8px;background:var(--cdm-teal)!important;color:#fff!important;padding:8px 16px;border-radius:999px;font-weight:600;text-decoration:none!important;font-size:13px;border:1px solid var(--cdm-teal)}
+.cindemir-contact-wa a:hover{background:var(--cdm-teal-deep)!important;border-color:var(--cdm-teal-deep)}
+.cindemir-contact-item a[href^="mailto"]{color:var(--cdm-teal)!important;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.cdm-cta-band{margin:32px auto 8px;max-width:720px;padding:28px 24px 24px;border:1px solid var(--cdm-line);border-radius:16px;background:#f8fbfb;text-align:center}
+.cdm-cta-band p{margin:0;color:#5a6e6e;font-size:14px;line-height:1.6}
+.cdm-cta-band__lead{margin:0 0 6px!important;color:var(--cdm-teal)!important;font-size:1.15rem!important;font-weight:700;letter-spacing:.01em}
+.cdm-cta-band__actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.cdm-cta-band__actions a{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:999px;font-weight:600;font-size:13px;text-decoration:none!important;line-height:1.2}
+.cdm-cta-band__call,.cdm-cta-band__contact{background:#fff;color:var(--cdm-teal)!important;border:1px solid var(--cdm-teal)}
+.cdm-cta-band__call:hover,.cdm-cta-band__contact:hover{background:var(--cdm-teal);color:#fff!important}
+.cdm-cta-band__wa{background:var(--cdm-teal);color:#fff!important;border:1px solid var(--cdm-teal)}
+.cdm-cta-band__wa:hover{background:var(--cdm-teal-deep);border-color:var(--cdm-teal-deep);color:#fff!important}
+header.menu-wrapper .main-menu .nav>li>a[href*="/iletisim/"],
+header.menu-wrapper .main-menu .nav>li>a[href*="cindemir-law-office-contact"],
+header.menu-wrapper .main-menu .nav>li>a[href*="/contact-ru/"],
+header.menu-wrapper .main-menu .nav>li>a[href*="/contact-zn/"]{
+	background:transparent!important;color:#fff!important;border:1px solid rgba(255,255,255,.72);border-radius:999px;padding:6px 13px!important;font-weight:600!important;margin-left:6px;letter-spacing:.02em
+}
+header.menu-wrapper .main-menu .nav>li>a[href*="/iletisim/"]:hover,
+header.menu-wrapper .main-menu .nav>li>a[href*="cindemir-law-office-contact"]:hover,
+header.menu-wrapper .main-menu .nav>li>a[href*="/contact-ru/"]:hover,
+header.menu-wrapper .main-menu .nav>li>a[href*="/contact-zn/"]:hover{
+	background:#fff!important;color:var(--cdm-teal)!important;border-color:#fff
+}
+header.menu-wrapper.fixed .main-menu .nav>li>a[href*="/iletisim/"],
+header.menu-wrapper.fixed .main-menu .nav>li>a[href*="cindemir-law-office-contact"],
+header.menu-wrapper.fixed .main-menu .nav>li>a[href*="/contact-ru/"],
+header.menu-wrapper.fixed .main-menu .nav>li>a[href*="/contact-zn/"]{
+	background:transparent!important;color:var(--cdm-teal)!important;border-color:var(--cdm-teal)
+}
+header.menu-wrapper.fixed .main-menu .nav>li>a[href*="/iletisim/"]:hover,
+header.menu-wrapper.fixed .main-menu .nav>li>a[href*="cindemir-law-office-contact"]:hover,
+header.menu-wrapper.fixed .main-menu .nav>li>a[href*="/contact-ru/"]:hover,
+header.menu-wrapper.fixed .main-menu .nav>li>a[href*="/contact-zn/"]:hover{
+	background:var(--cdm-teal)!important;color:#fff!important
+}
 @media(min-width:768px){
-	header.menu-wrapper .main-menu .nav>li>a[href*="/iletisim/"],
-	header.menu-wrapper .main-menu .nav>li>a[href*="cindemir-law-office-contact"],
-	header.menu-wrapper .main-menu .nav>li>a[href*="/contact-ru/"],
-	header.menu-wrapper .main-menu .nav>li>a[href*="/contact-zn/"]{
-		background:#fff!important;color:#2e5f5f!important;border-radius:999px;padding:8px 14px!important;font-weight:700!important;margin-left:4px
-	}
-	header.menu-wrapper.fixed .main-menu .nav>li>a[href*="/iletisim/"],
-	header.menu-wrapper.fixed .main-menu .nav>li>a[href*="cindemir-law-office-contact"],
-	header.menu-wrapper.fixed .main-menu .nav>li>a[href*="/contact-ru/"],
-	header.menu-wrapper.fixed .main-menu .nav>li>a[href*="/contact-zn/"]{
-		background:#2e5f5f!important;color:#fff!important
-	}
-	html body .joinchat,html body .joinchat .joinchat__button{visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+	html{scroll-padding-bottom:84px}
+	html body{padding-bottom:84px}
+	#footer{padding-bottom:28px!important}
+	.cdm-cta-bar{right:20px;bottom:20px;left:auto;width:auto;max-width:min(92vw,420px);padding:4px;gap:2px;border-radius:999px}
+	.cdm-cta-bar a{flex:0 1 auto;flex-direction:row;gap:7px;min-height:40px;padding:8px 14px;border-radius:999px;font-size:13px}
+	.cdm-cta-bar a.cdm-cta-bar__wa{padding-left:16px;padding-right:16px}
+	html body #cindemir-tg-button,html body a#cindemir-tg-button,html body a[id*="cindemir-tg-button"]{bottom:20px!important;left:20px!important}
 }
 @media(max-width:767px){
-	html body{padding-bottom:calc(62px + env(safe-area-inset-bottom,0px))!important}
-	.cdm-cta-bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:1000000;background:#163838;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));gap:6px;box-shadow:0 -6px 20px rgba(0,0,0,.18)}
-	.cdm-cta-bar a{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:46px;border-radius:10px;color:#fff!important;text-decoration:none!important;font-size:12px;font-weight:700;line-height:1.15;padding:6px 4px}
-	.cdm-cta-bar a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-	html body #cindemir-tg-button,html body a#cindemir-tg-button{bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;left:10px!important;z-index:999990!important}
-	.cdm-cta-bar__call{background:#2e5f5f}
-	.cdm-cta-bar__wa{background:#1dae57}
-	.cdm-cta-bar__contact{background:#0f2d2d}
-	html body div.joinchat,html body div.joinchat.joinchat--right,html body .joinchat .joinchat__button{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+	html{scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+	html body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
+	.cdm-cta-bar{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:auto;padding:4px;gap:2px;border-radius:18px}
+	.cdm-cta-bar a{flex:1 1 0;flex-direction:column;gap:3px;min-height:48px;padding:8px 4px;border-radius:14px;font-size:11px}
+	html body #cindemir-tg-button,html body a#cindemir-tg-button,html body a[id*="cindemir-tg-button"]{bottom:calc(90px + env(safe-area-inset-bottom,0px))!important;left:12px!important;z-index:999990!important}
 	header.menu-wrapper .res-menu .nav>li>a[href*="/iletisim/"],
 	header.menu-wrapper .res-menu .nav>li>a[href*="cindemir-law-office-contact"],
 	header.menu-wrapper .res-menu .nav>li>a[href*="/contact-ru/"],
-	header.menu-wrapper .res-menu .nav>li>a[href*="/contact-zn/"]{font-weight:700!important}
+	header.menu-wrapper .res-menu .nav>li>a[href*="/contact-zn/"]{font-weight:600!important}
 }
 @media print{
 	.cdm-cta-bar,.cdm-cta-band,html body .joinchat{display:none!important}
@@ -192,9 +222,9 @@ function cindemir_cta_bar(): void {
 	$contact = cindemir_cta_contact_url();
 	$tel     = 'tel:' . CINDEMIR_CTA_PHONE_E164;
 	echo '<nav class="cdm-cta-bar" aria-label="' . esc_attr( $copy['bar'] ) . '">';
-	echo '<a class="cdm-cta-bar__call" href="' . esc_url( $tel ) . '">' . cindemir_cta_icon( 'phone' ) . '<span>' . esc_html( $copy['call'] ) . '</span></a>';
-	echo '<a class="cdm-cta-bar__wa" href="' . esc_url( $wa ) . '" target="_blank" rel="noopener noreferrer">' . cindemir_cta_icon( 'wa' ) . '<span>' . esc_html( $copy['wa'] ) . '</span></a>';
-	echo '<a class="cdm-cta-bar__contact" href="' . esc_url( $contact ) . '">' . cindemir_cta_icon( 'mail' ) . '<span>' . esc_html( $copy['contact'] ) . '</span></a>';
+	echo '<a class="cdm-cta-bar__call" href="' . esc_url( $tel ) . '" title="' . esc_attr( $copy['call'] ) . '">' . cindemir_cta_icon( 'phone' ) . '<span>' . esc_html( $copy['call'] ) . '</span></a>';
+	echo '<a class="cdm-cta-bar__wa" href="' . esc_url( $wa ) . '" target="_blank" rel="noopener noreferrer" title="' . esc_attr( $copy['wa'] ) . '">' . cindemir_cta_icon( 'wa' ) . '<span>' . esc_html( $copy['wa'] ) . '</span></a>';
+	echo '<a class="cdm-cta-bar__contact" href="' . esc_url( $contact ) . '" title="' . esc_attr( $copy['contact'] ) . '">' . cindemir_cta_icon( 'mail' ) . '<span>' . esc_html( $copy['contact'] ) . '</span></a>';
 	echo '</nav>' . "\n";
 }
 add_action( 'wp_footer', 'cindemir_cta_bar', 5 );
