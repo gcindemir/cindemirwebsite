@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Cindemir Contact CTAs
  * Description: Always-visible Call / WhatsApp / Contact actions on every language and viewport.
- * Version: 1.1.0
+ * Version: 1.2.0
  * Author: Cindemir Hukuk Bürosu
  */
 
@@ -125,7 +125,7 @@ function cindemir_cta_icon( string $name ): string {
 function cindemir_cta_css(): string {
 	return <<<'CSS'
 :root{--cdm-teal:#2e5f5f;--cdm-teal-deep:#244c4c;--cdm-teal-soft:#eef5f5;--cdm-ink:#1a3333;--cdm-line:#d4e3e3;--cdm-paper:#fff}
-html body div.joinchat,html body div.joinchat.joinchat--right,html body .joinchat .joinchat__button{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;width:0!important;height:0!important}
+html body div.joinchat,html body div.joinchat.joinchat--right,html body div.joinchat.joinchat--show,html body div.joinchat.joinchat--chatbox,html body .joinchat .joinchat__button,html body .joinchat .joinchat__chatbox,html body .joinchat .joinchat__open,html body .joinchat .joinchat__bubble,html body .joinchat .joinchat__tooltip,html body .joinchat__qr{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;width:0!important;height:0!important;max-height:0!important;max-width:0!important;overflow:hidden!important;transform:none!important}
 .cdm-cta-bar{position:fixed;z-index:1000000;display:flex;align-items:stretch;box-sizing:border-box;font-family:Inter,"Helvetica Neue",Arial,sans-serif;background:var(--cdm-paper);border:1px solid var(--cdm-line);box-shadow:0 10px 28px rgba(46,95,95,.14)}
 .cdm-cta-bar a{display:flex;align-items:center;justify-content:center;min-width:0;color:var(--cdm-teal)!important;text-decoration:none!important;font-weight:600;letter-spacing:.01em;line-height:1.15;box-sizing:border-box}
 .cdm-cta-bar a svg{flex:0 0 auto;display:block}
@@ -261,6 +261,36 @@ function cindemir_cta_append_band( string $content ): string {
 }
 add_filter( 'the_content', 'cindemir_cta_append_band', 30 );
 
+function cindemir_cta_disable_joinchat(): bool {
+	return true;
+}
+add_filter( 'joinchat_disable', 'cindemir_cta_disable_joinchat', 99 );
+add_filter( 'joinchat_show', '__return_false', 99 );
+
+function cindemir_cta_joinchat_settings( $settings ) {
+	if ( ! is_array( $settings ) ) {
+		return $settings;
+	}
+	$settings['message_text']  = '';
+	$settings['message_delay'] = -1;
+	$settings['message_views'] = 0;
+	$settings['message_badge'] = false;
+	$settings['qr']            = false;
+	return $settings;
+}
+add_filter( 'joinchat_get_settings', 'cindemir_cta_joinchat_settings', 99 );
+add_filter( 'joinchat_settings', 'cindemir_cta_joinchat_settings', 99 );
+
+function cindemir_cta_dequeue_joinchat(): void {
+	wp_dequeue_script( 'joinchat' );
+	wp_deregister_script( 'joinchat' );
+	wp_dequeue_style( 'joinchat' );
+	wp_dequeue_style( 'joinchat-button' );
+}
+add_action( 'wp_enqueue_scripts', 'cindemir_cta_dequeue_joinchat', 100 );
+add_action( 'wp_print_scripts', 'cindemir_cta_dequeue_joinchat', 100 );
+add_action( 'wp_footer', 'cindemir_cta_dequeue_joinchat', 1 );
+
 function cindemir_cta_js(): void {
 	if ( is_admin() ) {
 		return;
@@ -279,9 +309,13 @@ function cindemir_cta_js(): void {
 	echo <<<'JS'
 function paint(){var s=document.getElementById("cindemir-contact-cta-late");if(!s){s=document.createElement("style");s.id="cindemir-contact-cta-late";(document.body||document.documentElement).appendChild(s)}s.textContent=cfg.css}
 paint();if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",paint);window.addEventListener("load",paint);setTimeout(paint,0);setTimeout(paint,700);
-function waHref(){var j=document.querySelector(".joinchat");var tel="";var msg="";if(j){try{var st=JSON.parse(j.getAttribute("data-settings")||"{}");tel=String(st.telephone||"").replace(/\D/g,"");msg=st.message_send||""}catch(e){}}if(!tel)return cfg.wa;var u="https://wa.me/"+tel;if(msg)u+="?text="+encodeURIComponent(msg);return u}
-function go(e){var t=e.target&&e.target.closest?e.target.closest(".joinchat__button,.joinchat__open"):null;if(!t)return;if(window.matchMedia("(max-width:767px)").matches)return;e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();window.open(waHref(),"_blank","noopener");}
-document.addEventListener("click",go,true);
+function waHref(){var j=document.querySelector(".joinchat");var tel="",msg="";if(j){try{var st=JSON.parse(j.getAttribute("data-settings")||"{}");tel=String(st.telephone||"").replace(/\D/g,"");msg=st.message_send||""}catch(e){}}if(!tel)return cfg.wa;var u="https://wa.me/"+tel;if(msg)u+="?text="+encodeURIComponent(msg);return u}
+function killJoinchat(){document.querySelectorAll(".joinchat,.joinchat__chatbox,.joinchat__tooltip,.joinchat__qr").forEach(function(n){n.remove()})}
+function isJoinchat(el){return !!(el&&el.closest&&el.closest(".joinchat,.joinchat__button,.joinchat__open,.joinchat__chatbox,.joinchat__bubble"))}
+function go(e){if(!isJoinchat(e.target))return;e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();var href=waHref();killJoinchat();window.location.href=href}
+["click","pointerup","touchend"].forEach(function(ev){document.addEventListener(ev,go,true)});
+killJoinchat();document.addEventListener("DOMContentLoaded",killJoinchat);window.addEventListener("load",killJoinchat);[0,300,800,1600].forEach(function(t){setTimeout(killJoinchat,t)});
+if(window.MutationObserver){new MutationObserver(function(){if(document.querySelector(".joinchat"))killJoinchat()}).observe(document.documentElement,{childList:true,subtree:true})}
 JS;
 	echo '})();</script>' . "\n";
 }
