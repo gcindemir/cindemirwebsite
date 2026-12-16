@@ -64,9 +64,6 @@ function cindemir_hero_photo_is_privileged(): bool {
 	if ( is_admin() || wp_doing_ajax() || wp_doing_cron() ) {
 		return true;
 	}
-	if ( is_user_logged_in() ) {
-		return true;
-	}
 	$uri = isset( $_SERVER['REQUEST_URI'] ) ? (string) $_SERVER['REQUEST_URI'] : '';
 	return str_contains( $uri, '/wp-admin' ) || str_contains( $uri, '/wp-login.php' );
 }
