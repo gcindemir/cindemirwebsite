@@ -131,12 +131,12 @@ function cindemir_svc_render_body( array $page, array $body, bool $with_h1 = tru
 		}
 		$html .= '</div>';
 	}
-	$cta = $lang === 'tr'
-		? 'Dosyanın belgelerini <a href="' . cindemir_svc_esc_url( $hubs['contact'] ) . '">iletişim</a> sayfasından iletebilirsiniz. Genel bakış için <a href="' . cindemir_svc_esc_url( $hubs['hub'] ) . '">hizmetlerimiz</a> sayfası duruyor.'
-		: ( $lang === 'en'
-			? 'Send the papers for the matter via the <a href="' . cindemir_svc_esc_url( $hubs['contact'] ) . '">contact</a> page. The <a href="' . cindemir_svc_esc_url( $hubs['hub'] ) . '">services</a> page remains the overview.'
-			: 'Документы по делу можно направить через страницу <a href="' . cindemir_svc_esc_url( $hubs['contact'] ) . '">контактов</a>. Обзор практики — на странице <a href="' . cindemir_svc_esc_url( $hubs['hub'] ) . '">услуг</a>.' );
-	$html .= '<div class="cindemir-svc-cta"><p>' . $cta . '</p></div>';
+	if ( function_exists( 'cindemir_cta_band_html' ) ) {
+		$html .= cindemir_cta_band_html();
+	} else {
+		$label = $lang === 'tr' ? 'İletişim' : ( $lang === 'en' ? 'Contact' : 'Контакты' );
+		$html .= '<div class="cindemir-svc-cta"><p><a href="' . cindemir_svc_esc_url( $hubs['contact'] ) . '">' . cindemir_svc_esc( $label ) . '</a></p></div>';
+	}
 	$html .= '</article>';
 	return $html;
 }
