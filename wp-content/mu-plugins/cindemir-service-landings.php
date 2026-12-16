@@ -523,7 +523,8 @@ function cindemir_svc_front_css(): void {
 		return;
 	}
 	echo '<style id="cindemir-svc-front">';
-	echo '.cdm-pa-wrap a,.cindemir-svc-hubnav a{color:#1a4f8b}';
+	echo '.cindemir-svc-hubnav a,.cdm-pa-bam a{color:#1a4f8b}';
+	echo '.cdm-pa-box a,.cdm-pa-box h3 a,.cdm-pa-box li a{color:#fff}';
 	echo '.cindemir-svc-hubnav{display:flex;flex-wrap:wrap;gap:.5rem .85rem;margin:1rem 0 1.4rem;padding:0;list-style:none}';
 	echo '.cindemir-svc-hubnav a{display:inline-block;padding:.35rem .7rem;background:#f4f6f8;border-radius:999px;text-decoration:none;font-size:.92rem}';
 	echo '</style>' . "\n";

@@ -67,6 +67,14 @@ svc_ok( 'homepage h3 tazminat linked', str_contains( $linked, '<a href="/tazmina
 svc_ok( 'homepage kripto li linked', str_contains( $linked, '<a href="/kripto-varliklar/">Kripto varlıklar ve dijital ekonomi mevzuatı</a>' ) );
 svc_ok( 'homepage ceza h3 linked', str_contains( $linked, '<a href="/ceza-hukuku/">Ceza Hukuku ve Ceza Yargılaması</a>' ) );
 
+$front_src = (string) file_get_contents( dirname( __DIR__ ) . '/cindemir-service-landings.php' );
+svc_ok( 'front css does not paint all wrap links blue', ! str_contains( $front_src, '.cdm-pa-wrap a,.cindemir-svc-hubnav a{color:#1a4f8b}' ) );
+svc_ok( 'front css paints box links white', str_contains( $front_src, '.cdm-pa-box a,.cdm-pa-box h3 a,.cdm-pa-box li a{color:#fff}' ) );
+
+$pa_src = (string) file_get_contents( dirname( __DIR__ ) . '/cindemir-practice-areas.php' );
+svc_ok( 'practice-areas css forces white box links', str_contains( $pa_src, '.cdm-pa-wrap .cdm-pa-box a' ) && str_contains( $pa_src, 'color: #fff !important' ) );
+svc_ok( 'practice-areas css keeps bam links blue', str_contains( $pa_src, '.cdm-pa-bam a' ) && str_contains( $pa_src, 'color: #1a4f8b !important' ) );
+
 $redir = cindemir_svc_redirects();
 svc_ok( 'trafik -2 301', $redir['/olumlu-ve-yaralanmali-trafik-kazalarinda-tazminat-2'] === '/olumlu-ve-yaralanmali-trafik-kazalarinda-tazminat/' );
 svc_ok( 'foreigners -2 301', $redir['/en/foreigners-and-international-protection-in-turkey-2'] === '/en/foreigners-and-international-protection-in-turkey/' );
