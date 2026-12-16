@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Cindemir Contact CTAs
  * Description: Always-visible Call / WhatsApp / Contact actions on every language and viewport.
- * Version: 1.2.0
+ * Version: 1.2.1
  * Author: Cindemir Hukuk Bürosu
  */
 
@@ -47,8 +47,8 @@ function cindemir_cta_copy(): array {
 				'wa'      => 'WhatsApp',
 				'contact' => 'Contact',
 				'prefill' => 'Hello, I am writing from your website.',
-				'band'    => 'Need legal help in Türkiye?',
-				'band_p'  => 'Call, message on WhatsApp, or open the contact page.',
+				'band'    => 'Contact',
+				'band_p'  => '',
 			);
 		case 'ru':
 			return array(
@@ -57,8 +57,8 @@ function cindemir_cta_copy(): array {
 				'wa'      => 'WhatsApp',
 				'contact' => 'Контакты',
 				'prefill' => 'Здравствуйте, пишу с вашего сайта.',
-				'band'    => 'Нужна юридическая помощь в Турции?',
-				'band_p'  => 'Позвоните, напишите в WhatsApp или откройте страницу контактов.',
+				'band'    => 'Контакты',
+				'band_p'  => '',
 			);
 		case 'zh':
 			return array(
@@ -67,8 +67,8 @@ function cindemir_cta_copy(): array {
 				'wa'      => 'WhatsApp',
 				'contact' => '联系我们',
 				'prefill' => '您好，我通过贵所网站联系您。',
-				'band'    => '需要在土耳其的法律协助？',
-				'band_p'  => '可电话、WhatsApp 或打开联系页面。',
+				'band'    => '联系我们',
+				'band_p'  => '',
 			);
 		default:
 			return array(
@@ -77,8 +77,8 @@ function cindemir_cta_copy(): array {
 				'wa'      => 'WhatsApp',
 				'contact' => 'İletişim',
 				'prefill' => 'Merhaba, web siteniz üzerinden yazıyorum.',
-				'band'    => 'Türkiye’de hukuki destek mi arıyorsunuz?',
-				'band_p'  => 'Arayın, WhatsApp’tan yazın veya iletişim sayfasını açın.',
+				'band'    => 'İletişim',
+				'band_p'  => '',
 			);
 	}
 }
@@ -234,9 +234,11 @@ function cindemir_cta_band_html(): string {
 	$wa      = cindemir_cta_wa_url( $copy['prefill'] );
 	$contact = cindemir_cta_contact_url();
 	$tel     = 'tel:' . CINDEMIR_CTA_PHONE_E164;
-	$html    = '<aside class="cdm-cta-band" aria-label="' . esc_attr( $copy['bar'] ) . '">';
+	$html    = '<aside class="cdm-cta-band" aria-label="' . esc_attr( $copy['contact'] ) . '">';
 	$html   .= '<p class="cdm-cta-band__lead">' . esc_html( $copy['band'] ) . '</p>';
-	$html   .= '<p>' . esc_html( $copy['band_p'] ) . '</p>';
+	if ( $copy['band_p'] !== '' ) {
+		$html .= '<p>' . esc_html( $copy['band_p'] ) . '</p>';
+	}
 	$html   .= '<div class="cdm-cta-band__actions">';
 	$html   .= '<a class="cdm-cta-band__call" href="' . esc_url( $tel ) . '">' . cindemir_cta_icon( 'phone' ) . '<span>' . esc_html( $copy['call'] ) . '</span></a>';
 	$html   .= '<a class="cdm-cta-band__wa" href="' . esc_url( $wa ) . '" target="_blank" rel="noopener noreferrer">' . cindemir_cta_icon( 'wa' ) . '<span>' . esc_html( $copy['wa'] ) . '</span></a>';

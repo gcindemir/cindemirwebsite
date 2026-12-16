@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Cindemir Service Landings
  * Description: Seven TR/EN/RU service landing pages, homepage service links, and duplicate-post 301/noindex cleanup.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: Cindemir Hukuk Bürosu
  */
 
@@ -130,7 +130,7 @@ function cindemir_svc_find_or_insert( string $key, string $lang, array $page ): 
 		do_action( 'wpml_switch_language', $lang );
 	}
 
-	$id = wp_insert_post(
+	$id = cindemir_svc_insert_page_without_menu(
 		array(
 			'post_type'      => 'page',
 			'post_status'    => 'publish',
@@ -140,8 +140,7 @@ function cindemir_svc_find_or_insert( string $key, string $lang, array $page ): 
 			'post_excerpt'   => $page['meta'],
 			'comment_status' => 'closed',
 			'ping_status'    => 'closed',
-		),
-		true
+		)
 	);
 	if ( has_action( 'wpml_switch_language' ) ) {
 		$restore = is_string( $previous_lang ) && $previous_lang !== '' ? $previous_lang : 'tr';
@@ -527,4 +526,113 @@ function cindemir_svc_front_css(): void {
 	echo '.cindemir-svc-hubnav{display:flex;flex-wrap:wrap;gap:.5rem .85rem;margin:1rem 0 1.4rem;padding:0;list-style:none}';
 	echo '.cindemir-svc-hubnav a{display:inline-block;padding:.35rem .7rem;background:#f4f6f8;border-radius:999px;text-decoration:none;font-size:.92rem}';
 	echo '</style>' . "\n";
+}
+
+/**
+ * Publish landing pages without WordPress "automatically add new pages" menus.
+ *
+ * @param array<string, mixed> $postarr
+ * @return int|WP_Error
+ */
+function cindemir_svc_insert_page_without_menu( array $postarr ) {
+	$saved = get_option( 'nav_menu_options' );
+	if ( is_array( $saved ) && ! empty( $saved['auto_add'] ) ) {
+		$opts             = $saved;
+		$opts['auto_add'] = array();
+		update_option( 'nav_menu_options', $opts );
+	}
+	if ( function_exists( '_wp_auto_add_pages_to_menu' ) ) {
+		remove_action( 'transition_post_status', '_wp_auto_add_pages_to_menu', 10 );
+	}
+
+	$id = wp_insert_post( $postarr, true );
+
+	if ( function_exists( '_wp_auto_add_pages_to_menu' ) ) {
+		add_action( 'transition_post_status', '_wp_auto_add_pages_to_menu', 10, 3 );
+	}
+	if ( is_array( $saved ) ) {
+		update_option( 'nav_menu_options', $saved );
+	}
+
+	return $id;
+}
+
+function cindemir_svc_menu_item_is_landing( $item ): bool {
+	if ( ! is_object( $item ) ) {
+		return false;
+	}
+	if ( isset( $item->object ) && $item->object === 'page' && ! empty( $item->object_id ) ) {
+		$key = get_post_meta( (int) $item->object_id, '_cindemir_service_key', true );
+		if ( is_string( $key ) && $key !== '' ) {
+			return true;
+		}
+	}
+	$url = isset( $item->url ) ? (string) $item->url : '';
+	if ( $url === '' ) {
+		return false;
+	}
+	$path = wp_parse_url( $url, PHP_URL_PATH );
+	if ( ! is_string( $path ) || $path === '' ) {
+		return false;
+	}
+	return (bool) cindemir_svc_match_page( $path );
+}
+
+add_filter( 'wp_nav_menu_objects', 'cindemir_svc_filter_nav_objects', 20, 2 );
+function cindemir_svc_filter_nav_objects( $items, $args ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
+	if ( ! is_array( $items ) ) {
+		return $items;
+	}
+	$kept = array();
+	foreach ( $items as $item ) {
+		if ( cindemir_svc_menu_item_is_landing( $item ) ) {
+			continue;
+		}
+		$kept[] = $item;
+	}
+	return $kept;
+}
+
+add_action( 'init', 'cindemir_svc_purge_header_menu_items', 30 );
+function cindemir_svc_purge_header_menu_items(): void {
+	if ( get_option( 'cindemir_svc_menu_purged' ) === '1.0.1' ) {
+		return;
+	}
+	if ( function_exists( 'wp_doing_ajax' ) && wp_doing_ajax() ) {
+		return;
+	}
+	if ( function_exists( 'wp_doing_cron' ) && wp_doing_cron() ) {
+		return;
+	}
+	if ( get_transient( 'cindemir_svc_menu_purging' ) ) {
+		return;
+	}
+	set_transient( 'cindemir_svc_menu_purging', 1, 120 );
+
+	$removed = 0;
+	$menus   = wp_get_nav_menus();
+	if ( is_array( $menus ) ) {
+		foreach ( $menus as $menu ) {
+			$slug = isset( $menu->slug ) ? (string) $menu->slug : '';
+			$name = isset( $menu->name ) ? (string) $menu->name : '';
+			$is_primary = str_contains( $slug, 'primary' ) || str_contains( strtolower( $name ), 'primary' );
+			if ( ! $is_primary ) {
+				continue;
+			}
+			$items = wp_get_nav_menu_items( $menu->term_id, array( 'post_status' => 'any' ) );
+			if ( ! is_array( $items ) ) {
+				continue;
+			}
+			foreach ( $items as $item ) {
+				if ( ! cindemir_svc_menu_item_is_landing( $item ) ) {
+					continue;
+				}
+				wp_delete_post( (int) $item->ID, true );
+				$removed++;
+			}
+		}
+	}
+
+	update_option( 'cindemir_svc_menu_purged', '1.0.1', false );
+	delete_transient( 'cindemir_svc_menu_purging' );
 }

@@ -63,6 +63,22 @@ svc_ok( 'EN tenfiz cites 5718', str_contains( $en_tenfiz, '5718' ) );
 
 $home = '<div class="cdm-pa-wrap"><h3>Tazminat Hukuku</h3><ul><li>Trafik kazalarından doğan tazminat</li><li>Kripto varlıklar ve dijital ekonomi mevzuatı</li></ul><h3>Ceza Hukuku ve Ceza Yargılaması</h3></div>';
 $linked = cindemir_svc_linkify_html( $home, cindemir_svc_homepage_links()['tr'] );
+$tr_html = cindemir_svc_render_body(
+	array_merge( $catalog['tazminat']['tr'], array( 'key' => 'tazminat', 'lang' => 'tr' ) ),
+	cindemir_svc_content_tr( 'tazminat' )
+);
+svc_ok( 'TR landing CTA is İletişim only', str_contains( $tr_html, '>İletişim</a>' ) && ! str_contains( $tr_html, 'hukuki destek mi arıyorsunuz' ) );
+$en_html = cindemir_svc_render_body(
+	array_merge( $catalog['tazminat']['en'], array( 'key' => 'tazminat', 'lang' => 'en' ) ),
+	cindemir_svc_content_en( 'tazminat' )
+);
+svc_ok( 'EN landing CTA is Contact only', str_contains( $en_html, '>Contact</a>' ) && ! str_contains( $en_html, 'Need legal help' ) );
+$ru_html = cindemir_svc_render_body(
+	array_merge( $catalog['tazminat']['ru'], array( 'key' => 'tazminat', 'lang' => 'ru' ) ),
+	cindemir_svc_content_ru( 'tazminat' )
+);
+svc_ok( 'RU landing CTA is Контакты only', str_contains( $ru_html, '>Контакты</a>' ) && ! str_contains( $ru_html, 'юридическая помощь' ) );
+
 svc_ok( 'homepage h3 tazminat linked', str_contains( $linked, '<a href="/tazminat-hukuku/">Tazminat Hukuku</a>' ) );
 svc_ok( 'homepage kripto li linked', str_contains( $linked, '<a href="/kripto-varliklar/">Kripto varlıklar ve dijital ekonomi mevzuatı</a>' ) );
 svc_ok( 'homepage ceza h3 linked', str_contains( $linked, '<a href="/ceza-hukuku/">Ceza Hukuku ve Ceza Yargılaması</a>' ) );
