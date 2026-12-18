@@ -274,15 +274,15 @@ CSS;
 }
 
 function cindemir_er_inject_css( string $html ): string {
-	if ( str_contains( $html, 'id="cindemir-error-report-css-v102"' ) ) {
+	if ( str_contains( $html, 'id="cindemir-error-report-css-v103"' ) ) {
 		return $html;
 	}
-	$html = preg_replace( '#<style id="cindemir-error-report-css(?:-v101)?">.*?</style>#s', '', $html ) ?? $html;
-	$tag  = '<style id="cindemir-error-report-css-v102">' . cindemir_er_css() . '</style>';
-	if ( str_contains( $html, '</head>' ) ) {
-		return str_replace( '</head>', $tag . '</head>', $html );
+	if ( ! preg_match( '/<\/head>/i', $html ) ) {
+		return $html;
 	}
-	return $tag . $html;
+	$html = preg_replace( '#<style id="cindemir-error-report-css(?:-v10[12])?">.*?</style>#s', '', $html ) ?? $html;
+	$tag  = '<style id="cindemir-error-report-css-v103">' . cindemir_er_css() . '</style>';
+	return preg_replace( '/<\/head>/i', $tag . '</head>', $html, 1 ) ?? $html;
 }
 
 function cindemir_er_transform_html( string $html, string $path = '/' ): string {

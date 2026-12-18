@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Cindemir Technical SEO
  * Description: Canonical language homepages, schema cleanup, robots, REST hardening, ads.txt, favicon, RSS, and security headers for cindemir.av.tr.
- * Version: 1.1.2
+ * Version: 1.1.3
  * Author: Cindemir Hukuk Bürosu
  */
 
@@ -471,29 +471,17 @@ function cindemir_seo_zh_home_render(): void {
 	if ( ! is_string( $template ) || $template === '' || ! is_readable( $template ) ) {
 		$template = get_index_template();
 	}
-
-	ob_start();
 	if ( is_string( $template ) && $template !== '' && is_readable( $template ) ) {
 		include $template;
-	} else {
-		get_header();
-		while ( $query->have_posts() ) {
-			$query->the_post();
-			the_content();
-		}
-		get_footer();
+		exit;
 	}
-	$html = ob_get_clean();
-	if ( ! is_string( $html ) ) {
-		$html = '';
+
+	get_header();
+	while ( $query->have_posts() ) {
+		$query->the_post();
+		the_content();
 	}
-	if ( $html !== '' && function_exists( 'cindemir_seo_buffer_html' ) ) {
-		$html = cindemir_seo_buffer_html( $html );
-	}
-	if ( $html !== '' && function_exists( 'cindemir_er_transform_html' ) ) {
-		$html = cindemir_er_transform_html( $html, cindemir_seo_request_path() );
-	}
-	echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	get_footer();
 	exit;
 }
 add_action( 'wp', 'cindemir_seo_zh_home_render', -1 );
