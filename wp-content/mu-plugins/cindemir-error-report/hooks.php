@@ -228,6 +228,7 @@ function cindemir_er_sitemap_entry( $url, $type, $object ) {
 	return $url;
 }
 
+add_action( 'wp', 'cindemir_er_buffer_start', -5 );
 add_action( 'template_redirect', 'cindemir_er_buffer_start', 4 );
 function cindemir_er_buffer_start(): void {
 	if ( cindemir_er_is_privileged() ) {
@@ -239,14 +240,53 @@ function cindemir_er_buffer_start(): void {
 	if ( function_exists( 'is_robots' ) && is_robots() ) {
 		return;
 	}
+	static $started = false;
+	if ( $started ) {
+		return;
+	}
+	$started = true;
 	ob_start( 'cindemir_er_buffer_html' );
 }
 
 add_filter( 'rocket_buffer', 'cindemir_er_buffer_html', 99 );
+add_filter( 'rocket_buffer', 'cindemir_er_rocket_tck', PHP_INT_MAX );
+function cindemir_er_rocket_tck( $html ) {
+	if ( ! is_string( $html ) || $html === '' ) {
+		return $html;
+	}
+	return cindemir_er_strip_baro_tck( $html );
+}
 
 function cindemir_er_buffer_html( string $html ): string {
 	if ( $html === '' || ! str_contains( $html, '<html' ) ) {
 		return $html;
 	}
 	return cindemir_er_transform_html( $html, cindemir_er_request_path() );
+}
+
+add_filter( 'clean_url', 'cindemir_er_clean_baro_url', 99 );
+function cindemir_er_clean_baro_url( $url ) {
+	if ( ! is_string( $url ) || $url === '' ) {
+		return $url;
+	}
+	if ( stripos( $url, 'baronet.istanbulbarosu.org.tr' ) === false && stripos( $url, 'tck=' ) === false ) {
+		return $url;
+	}
+	return cindemir_er_strip_baro_tck( $url );
+}
+
+add_action( 'shutdown', 'cindemir_er_shutdown_tck_buffer', 2 );
+add_action( 'shutdown', 'cindemir_er_shutdown_tck_buffer', 999 );
+function cindemir_er_shutdown_tck_buffer(): void {
+	if ( cindemir_er_is_privileged() ) {
+		return;
+	}
+	ob_start(
+		static function ( $html ) {
+			if ( ! is_string( $html ) || $html === '' ) {
+				return $html;
+			}
+			return cindemir_er_strip_baro_tck( $html );
+		}
+	);
 }

@@ -274,11 +274,11 @@ CSS;
 }
 
 function cindemir_er_inject_css( string $html ): string {
-	if ( str_contains( $html, 'id="cindemir-error-report-css-v101"' ) ) {
+	if ( str_contains( $html, 'id="cindemir-error-report-css-v102"' ) ) {
 		return $html;
 	}
-	$html = preg_replace( '#<style id="cindemir-error-report-css">.*?</style>#s', '', $html ) ?? $html;
-	$tag  = '<style id="cindemir-error-report-css-v101">' . cindemir_er_css() . '</style>';
+	$html = preg_replace( '#<style id="cindemir-error-report-css(?:-v101)?">.*?</style>#s', '', $html ) ?? $html;
+	$tag  = '<style id="cindemir-error-report-css-v102">' . cindemir_er_css() . '</style>';
 	if ( str_contains( $html, '</head>' ) ) {
 		return str_replace( '</head>', $tag . '</head>', $html );
 	}

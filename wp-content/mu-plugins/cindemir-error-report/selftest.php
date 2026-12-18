@@ -53,6 +53,10 @@ er_ok( 'sr-only Turkish', str_contains( $out, '>Menüyü aç<' ) && ! str_contai
 er_ok( 'desk photo script removed', ! str_contains( $out, 'cindemir-services-desk-photo' ) || ( str_contains( $out, 'display:none' ) && ! str_contains( $out, '<script id="cindemir-services-desk-photo">' ) ) );
 er_ok( 'footer KVKK injected', str_contains( $out, 'cdm-footer-kvkk' ) && str_contains( $out, '/privacy-settings-page/' ) );
 er_ok( 'hero css present', str_contains( $out, 'elementor-element-93a25f4' ) );
+er_ok( 'css v102 marker', str_contains( $out, 'id="cindemir-error-report-css-v102"' ) );
+$frag = '<div id="cindemir-baro-verification-bar"><a href="https://baronet.istanbulbarosu.org.tr/avukat/belge_dogrulama?lang=EN&#038;onayno=HBE4U7ES3DM6C52&#038;tck=11111111111">x</a></div>';
+$frag_out = cindemir_er_strip_baro_tck( $frag );
+er_ok( 'strips tck in footer fragment', ! str_contains( $frag_out, 'tck=' ) && ! str_contains( $frag_out, '11111111111' ) && str_contains( $frag_out, 'baronet.istanbulbarosu.org.tr' ) );
 
 $ilet = '<html><head></head><body><h3>İletişim Formu</h3><p class="cindemir-contact-form-desc">Mesajınız büromuza iletilecektir; en kısa sürede size dönüş yapılacaktır.</p>'
 	. '{"label":"Name","label":"Email","label":"Message","label":"Submit"}'
