@@ -101,32 +101,10 @@ function cindemir_er_replace_meta_desc( string $html, string $desc ): string {
 }
 
 function cindemir_er_strip_baro_tck( string $html ): string {
-	$callback = static function ( array $m ): string {
-		$url  = html_entity_decode( $m[0], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-		$part = function_exists( 'wp_parse_url' ) ? wp_parse_url( $url ) : parse_url( $url );
-		if ( ! is_array( $part ) ) {
-			return preg_replace( '/([?&]|&amp;)tck=\d+/i', '', $m[0] ) ?? $m[0];
-		}
-		$query = array();
-		if ( ! empty( $part['query'] ) ) {
-			parse_str( (string) $part['query'], $query );
-		}
-		unset( $query['tck'] );
-		$built  = ( isset( $part['scheme'] ) ? $part['scheme'] . '://' : '' );
-		$built .= $part['host'] ?? '';
-		$built .= $part['path'] ?? '';
-		if ( $query !== array() ) {
-			$built .= '?' . http_build_query( $query, '', '&amp;' );
-		}
-		return $built;
-	};
-
-	$out = preg_replace_callback(
-		'#https://baronet\.istanbulbarosu\.org\.tr/[^"\']+#i',
-		$callback,
-		$html
-	);
-	return is_string( $out ) ? $out : $html;
+	// Live footer uses &#038;tck= inside the href. Do not capture or echo the value.
+	$html = preg_replace( '/(?:[?&]|&amp;|&#0*38;|&#x0*26;)tck=\d+/i', '', $html ) ?? $html;
+	$html = preg_replace( '/tck=\d+/i', '', $html ) ?? $html;
+	return $html;
 }
 
 function cindemir_er_strip_chatgpt_utm( string $html ): string {
@@ -248,7 +226,7 @@ function cindemir_er_inject_footer_kvkk( string $html, string $path ): string {
 
 function cindemir_er_strip_desk_photo_script( string $html ): string {
 	$out = preg_replace(
-		'#<script[^>]*id="cindemir-services-desk-photo"[^>]*>.*?</script>#is',
+		'#<script\b[^>]*>[\s\S]*?cindemir-services-desk-photo[\s\S]*?</script>#i',
 		'',
 		$html
 	);
@@ -256,7 +234,8 @@ function cindemir_er_strip_desk_photo_script( string $html ): string {
 }
 
 function cindemir_er_fix_headings_and_alt( string $html ): string {
-	$html = preg_replace( '/\salt="health-image"/i', ' alt="Cindemir Hukuk Bürosu"', $html ) ?? $html;
+	$html = preg_replace( '/\salt=["\']health-image(?:\.webp)?["\']/i', ' alt="Cindemir Hukuk Bürosu"', $html ) ?? $html;
+	$html = str_replace( 'alt=\"health-image\"', 'alt=\"Cindemir Hukuk Bürosu\"', $html );
 	$html = preg_replace(
 		'#<h4(\b[^>]*)>(\s*(?:<[^>]+>\s*)*Çalışma alanlarımız(?:\s*<[^>]+>)*\s*)</h4>#u',
 		'<h2$1>$2</h2>',
@@ -282,7 +261,7 @@ function cindemir_er_css(): string {
 	return <<<'CSS'
 .cdm-kvkk-note,.cdm-footer-kvkk{font-size:.92rem;line-height:1.5;margin:8px 0 0}
 .cdm-kvkk-note a,.cdm-footer-kvkk a{color:#2e5f5f;font-weight:600;text-decoration:underline;text-underline-offset:2px}
-.cindemir-services-desk-photo{display:none!important}
+html body .cindemir-services-desk-photo,html body .cindemir-services-desk-photo img{display:none!important;height:0!important;overflow:hidden!important}
 @media(min-width:768px){
 	.elementor-element-93a25f4,.elementor-element-93a25f4>.elementor-widget-wrap{
 		background-color:#140f0d!important;
@@ -295,10 +274,11 @@ CSS;
 }
 
 function cindemir_er_inject_css( string $html ): string {
-	if ( str_contains( $html, 'id="cindemir-error-report-css"' ) ) {
+	if ( str_contains( $html, 'id="cindemir-error-report-css-v101"' ) ) {
 		return $html;
 	}
-	$tag = '<style id="cindemir-error-report-css">' . cindemir_er_css() . '</style>';
+	$html = preg_replace( '#<style id="cindemir-error-report-css">.*?</style>#s', '', $html ) ?? $html;
+	$tag  = '<style id="cindemir-error-report-css-v101">' . cindemir_er_css() . '</style>';
 	if ( str_contains( $html, '</head>' ) ) {
 		return str_replace( '</head>', $tag . '</head>', $html );
 	}

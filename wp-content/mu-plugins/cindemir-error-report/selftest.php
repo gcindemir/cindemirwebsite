@@ -21,6 +21,10 @@ function er_ok( string $label, bool $cond ): void {
 	}
 }
 
+$entity_tck = '<html><head></head><body><a href="https://baronet.istanbulbarosu.org.tr/avukat/belge_dogrulama?lang=EN&#038;onayno=HBE4U7ES3DM6C52&#038;tck=11111111111">Baro</a></body></html>';
+$entity_out = cindemir_er_transform_html( $entity_tck, '/' );
+er_ok( 'strips html-entity tck', ! str_contains( $entity_out, 'tck=' ) && ! str_contains( $entity_out, '11111111111' ) && str_contains( $entity_out, 'baronet.istanbulbarosu.org.tr' ) );
+
 $home = '<html><head></head><body>'
 	. '<a href="https://baronet.istanbulbarosu.org.tr/avukat/belge_dogrulama?lang=EN&amp;onayno=HBE4U7ES3DM6C52&amp;tck=11111111111">Baro</a>'
 	. '<a href="https://baro.gov.tr">TBB</a>'

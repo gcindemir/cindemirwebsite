@@ -242,7 +242,7 @@ function cindemir_er_buffer_start(): void {
 	ob_start( 'cindemir_er_buffer_html' );
 }
 
-add_filter( 'rocket_buffer', 'cindemir_er_buffer_html', 16 );
+add_filter( 'rocket_buffer', 'cindemir_er_buffer_html', 99 );
 
 function cindemir_er_buffer_html( string $html ): string {
 	if ( $html === '' || ! str_contains( $html, '<html' ) ) {
