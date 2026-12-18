@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Cindemir Technical SEO
  * Description: Canonical language homepages, schema cleanup, robots, REST hardening, ads.txt, favicon, RSS, and security headers for cindemir.av.tr.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Author: Cindemir Hukuk Bürosu
  */
 
@@ -299,17 +299,112 @@ function cindemir_seo_language_prefix_mismatch(): void {
 	exit;
 }
 
-add_filter( 'redirect_canonical', 'cindemir_seo_stop_language_root_canonical', 1, 2 );
+add_filter( 'redirect_canonical', 'cindemir_seo_stop_language_root_canonical', 0, 2 );
 function cindemir_seo_stop_language_root_canonical( $redirect_url, $requested_url ) {
-	$path = rawurldecode( (string) wp_parse_url( (string) $requested_url, PHP_URL_PATH ) );
-	if ( preg_match( '#^/(en|ru|zh)/?$#', $path ) ) {
+	$candidates = array( (string) $requested_url );
+	if ( isset( $_SERVER['REQUEST_URI'] ) ) {
+		$candidates[] = (string) $_SERVER['REQUEST_URI'];
+	}
+	foreach ( $candidates as $candidate ) {
+		$path = (string) wp_parse_url( $candidate, PHP_URL_PATH );
+		if ( $path === '' ) {
+			$path = $candidate;
+		}
+		$path = rawurldecode( $path );
+		if ( preg_match( '#^/(en|ru|zh)/?$#', $path ) ) {
+			return false;
+		}
+	}
+
+	$req_key = cindemir_seo_path_key( cindemir_seo_request_path() );
+	if ( preg_match( '#^/(en|ru|zh)$#', $req_key ) ) {
+		$dest_path = rawurldecode( (string) wp_parse_url( (string) $redirect_url, PHP_URL_PATH ) );
+		$dest_key  = cindemir_seo_path_key( $dest_path );
+		if ( isset( cindemir_seo_home_path_map()[ $dest_key ] ) ) {
+			return false;
+		}
+	}
+
+	return $redirect_url;
+}
+
+/**
+ * WPML sends /zh/ → /zh/首页/ while this plugin sends the slug back to /zh/.
+ * Cancel the outbound hop so /zh/ can 200 like /en/ and /ru/.
+ *
+ * @param string|false $location
+ * @return string|false
+ */
+function cindemir_seo_block_ugly_home_redirect( $location, $status = 302 ) {
+	if ( ! is_string( $location ) || $location === '' ) {
+		return $location;
+	}
+
+	$req_key = cindemir_seo_path_key( cindemir_seo_request_path() );
+	if ( ! preg_match( '#^/(en|ru|zh)$#', $req_key ) ) {
+		return $location;
+	}
+
+	$dest_path = wp_parse_url( $location, PHP_URL_PATH );
+	if ( ! is_string( $dest_path ) || $dest_path === '' ) {
+		return $location;
+	}
+
+	$dest_key = cindemir_seo_path_key( $dest_path );
+	$map      = cindemir_seo_home_path_map();
+	if ( isset( $map[ $dest_key ] ) && rtrim( $map[ $dest_key ], '/' ) === $req_key ) {
 		return false;
 	}
-	return $redirect_url;
+
+	return $location;
+}
+add_filter( 'wp_redirect', 'cindemir_seo_block_ugly_home_redirect', 0, 2 );
+
+add_filter( 'wpml_is_redirected', 'cindemir_seo_wpml_keep_language_root', 1 );
+function cindemir_seo_wpml_keep_language_root( $redirected ) {
+	$key = cindemir_seo_path_key( cindemir_seo_request_path() );
+	if ( preg_match( '#^/(en|ru|zh)$#', $key ) ) {
+		return false;
+	}
+	return $redirected;
+}
+
+add_filter( 'request', 'cindemir_seo_language_root_request', 1 );
+function cindemir_seo_language_root_request( $vars ) {
+	if ( ! is_array( $vars ) ) {
+		return $vars;
+	}
+
+	$key = cindemir_seo_path_key( cindemir_seo_request_path() );
+	if ( $key !== '/zh' ) {
+		return $vars;
+	}
+
+	$zh_page = 0;
+	$front   = (int) get_option( 'page_on_front' );
+	if ( $front > 0 ) {
+		$translated = apply_filters( 'wpml_object_id', $front, 'page', false, 'zh' );
+		if ( is_numeric( $translated ) ) {
+			$zh_page = (int) $translated;
+		}
+	}
+
+	if ( $zh_page > 0 ) {
+		$vars['page_id'] = $zh_page;
+		unset( $vars['pagename'], $vars['name'], $vars['error'] );
+		return $vars;
+	}
+
+	$vars['pagename'] = '首页';
+	unset( $vars['error'] );
+	return $vars;
 }
 
 add_filter( 'wpseo_canonical', 'cindemir_seo_rewrite_home_url' );
 add_filter( 'wpseo_opengraph_url', 'cindemir_seo_rewrite_home_url' );
+add_filter( 'page_link', 'cindemir_seo_rewrite_home_url' );
+add_filter( 'post_type_link', 'cindemir_seo_rewrite_home_url' );
+add_filter( 'wpml_home_url', 'cindemir_seo_rewrite_home_url' );
 add_filter( 'wpml_alternate_hreflang', 'cindemir_seo_rewrite_home_url' );
 add_filter( 'wpml_hreflangs', 'cindemir_seo_rewrite_hreflang_map' );
 function cindemir_seo_rewrite_hreflang_map( $hreflangs ) {
@@ -431,33 +526,25 @@ function cindemir_seo_buffer_html( string $html ): string {
 		return $html;
 	}
 
-	$html = str_replace(
-		array(
-			'https://cindemir.av.tr/en/home-2/',
-			'https://cindemir.av.tr/en/home-2',
-			'https://cindemir.av.tr/ru/homepage-ru/',
-			'https://cindemir.av.tr/ru/homepage-ru',
-			'https://cindemir.av.tr/zh/首页/',
-			'https://cindemir.av.tr/zh/首页',
-			'https://cindemir.av.tr/zh/%e9%a6%96%e9%a1%b5/',
-			'https://cindemir.av.tr/zh/%e9%a6%96%e9%a1%b5',
-			'https://cindemir.av.tr/zh/%E9%A6%96%E9%A1%B5/',
-			'https://cindemir.av.tr/zh/%E9%A6%96%E9%A1%B5',
-		),
-		array(
-			'https://cindemir.av.tr/en/',
-			'https://cindemir.av.tr/en/',
-			'https://cindemir.av.tr/ru/',
-			'https://cindemir.av.tr/ru/',
-			'https://cindemir.av.tr/zh/',
-			'https://cindemir.av.tr/zh/',
-			'https://cindemir.av.tr/zh/',
-			'https://cindemir.av.tr/zh/',
-			'https://cindemir.av.tr/zh/',
-			'https://cindemir.av.tr/zh/',
-		),
-		$html
+	$home_pairs = array(
+		'https://cindemir.av.tr/en/home-2/'          => 'https://cindemir.av.tr/en/',
+		'https://cindemir.av.tr/en/home-2'           => 'https://cindemir.av.tr/en/',
+		'https://cindemir.av.tr/ru/homepage-ru/'     => 'https://cindemir.av.tr/ru/',
+		'https://cindemir.av.tr/ru/homepage-ru'      => 'https://cindemir.av.tr/ru/',
+		'https://cindemir.av.tr/zh/首页/'             => 'https://cindemir.av.tr/zh/',
+		'https://cindemir.av.tr/zh/首页'              => 'https://cindemir.av.tr/zh/',
+		'https://cindemir.av.tr/zh/%e9%a6%96%e9%a1%b5/' => 'https://cindemir.av.tr/zh/',
+		'https://cindemir.av.tr/zh/%e9%a6%96%e9%a1%b5'  => 'https://cindemir.av.tr/zh/',
+		'https://cindemir.av.tr/zh/%E9%A6%96%E9%A1%B5/' => 'https://cindemir.av.tr/zh/',
+		'https://cindemir.av.tr/zh/%E9%A6%96%E9%A1%B5'  => 'https://cindemir.av.tr/zh/',
+		'/zh/首页/'                                     => '/zh/',
+		'/zh/首页'                                      => '/zh/',
+		'/zh/%e9%a6%96%e9%a1%b5/'                       => '/zh/',
+		'/zh/%e9%a6%96%e9%a1%b5'                        => '/zh/',
+		'/zh/%E9%A6%96%E9%A1%B5/'                       => '/zh/',
+		'/zh/%E9%A6%96%E9%A1%B5'                        => '/zh/',
 	);
+	$html = str_replace( array_keys( $home_pairs ), array_values( $home_pairs ), $html );
 
 	$services = cindemir_seo_services_url();
 	$replaced = preg_replace(
