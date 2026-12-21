@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Cindemir Error Report Fixes
  * Description: Live fixes from the 18 Dec 2026 verified error report (ZH home loop, spam pings, KVKK, titles, sitemap, footer).
- * Version: 1.0.4
+ * Version: 1.0.5
  * Author: Cindemir Hukuk Bürosu
  */
 

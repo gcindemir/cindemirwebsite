@@ -272,41 +272,26 @@ function cindemir_er_maybe_inject_zh_header( string $html, string $path, string 
 	return is_string( $out ) ? $out : $html;
 }
 
-function cindemir_er_zh_header_markup(): string {
-	if ( ! function_exists( 'wp_nav_menu' ) ) {
-		return '';
-	}
-
-	$args = array(
-		'theme_location' => 'primary',
-		'menu_class'     => 'nav',
-		'container'      => false,
-		'echo'           => false,
-		'fallback_cb'    => false,
+function cindemir_er_zh_header_fallback_nav( string $menu_id ): string {
+	$home = cindemir_er_home();
+	$items = array(
+		array( $home . '/zh/', '我们是谁' ),
+		array( $home . '/zh/about-zn/', '关于我们' ),
+		array( $home . '/zh/our-team-zn/', '我们的团队' ),
+		array( $home . '/zh/support-zn/', '媒体报道' ),
+		array( $home . '/zh/articles-zh/', '文章' ),
+		array( $home . '/zh/contact-zn/', '联系我们' ),
 	);
-
-	$mobile = wp_nav_menu( array_merge( $args, array( 'menu_id' => 'menu-primary-zn' ) ) );
-	if ( ! is_string( $mobile ) || $mobile === '' ) {
-		$mobile = wp_nav_menu(
-			array(
-				'menu'        => 'primary-zn',
-				'menu_id'     => 'menu-primary-zn',
-				'menu_class'  => 'nav',
-				'container'   => false,
-				'echo'        => false,
-				'fallback_cb' => false,
-			)
-		);
+	$html = '<ul id="' . $menu_id . '" class="nav">';
+	foreach ( $items as $i => $item ) {
+		$cls = $i === 0 ? ' class="menu-item menu-item-home current-menu-item"' : ' class="menu-item"';
+		$html .= '<li' . $cls . '><a href="' . $item[0] . '">' . $item[1] . '</a></li>';
 	}
-	if ( ! is_string( $mobile ) || $mobile === '' ) {
-		return '';
-	}
+	$html .= '</ul>';
+	return $html;
+}
 
-	$desk = wp_nav_menu( array_merge( $args, array( 'menu_id' => 'menu-primary-zn-1' ) ) );
-	if ( ! is_string( $desk ) || $desk === '' ) {
-		$desk = $mobile;
-	}
-
+function cindemir_er_zh_header_wrap( string $mobile, string $desk ): string {
 	$home  = cindemir_er_home();
 	$langs = '<nav class="cdm-m-langs" aria-label="Language">'
 		. '<a class="cdm-m-lang" href="' . $home . '/">TR</a>'
@@ -324,6 +309,50 @@ function cindemir_er_zh_header_markup(): string {
 		. $mobile . '</div></div>'
 		. '<nav class="main-menu hidden-xs">' . $desk . '</nav>'
 		. '</div></div></header>';
+}
+
+function cindemir_er_zh_header_markup(): string {
+	$mobile = '';
+	$desk   = '';
+	if ( function_exists( 'wp_nav_menu' ) ) {
+		$args = array(
+			'theme_location' => 'primary',
+			'menu_class'     => 'nav',
+			'container'      => false,
+			'echo'           => false,
+			'fallback_cb'    => false,
+		);
+		$got = wp_nav_menu( array_merge( $args, array( 'menu_id' => 'menu-primary-zn' ) ) );
+		if ( is_string( $got ) && $got !== '' ) {
+			$mobile = $got;
+		}
+		if ( $mobile === '' ) {
+			$got = wp_nav_menu(
+				array(
+					'menu'        => 'primary-zn',
+					'menu_id'     => 'menu-primary-zn',
+					'menu_class'  => 'nav',
+					'container'   => false,
+					'echo'        => false,
+					'fallback_cb' => false,
+				)
+			);
+			if ( is_string( $got ) && $got !== '' ) {
+				$mobile = $got;
+			}
+		}
+		$got = wp_nav_menu( array_merge( $args, array( 'menu_id' => 'menu-primary-zn-1' ) ) );
+		if ( is_string( $got ) && $got !== '' ) {
+			$desk = $got;
+		}
+	}
+	if ( $mobile === '' ) {
+		$mobile = cindemir_er_zh_header_fallback_nav( 'menu-primary-zn' );
+	}
+	if ( $desk === '' ) {
+		$desk = cindemir_er_zh_header_fallback_nav( 'menu-primary-zn-1' );
+	}
+	return cindemir_er_zh_header_wrap( $mobile, $desk );
 }
 
 function cindemir_er_fix_headings_and_alt( string $html ): string {
@@ -367,14 +396,14 @@ CSS;
 }
 
 function cindemir_er_inject_css( string $html ): string {
-	if ( str_contains( $html, 'id="cindemir-error-report-css-v104"' ) ) {
+	if ( str_contains( $html, 'id="cindemir-error-report-css-v105"' ) ) {
 		return $html;
 	}
 	if ( ! preg_match( '/<\/head>/i', $html ) ) {
 		return $html;
 	}
-	$html = preg_replace( '#<style id="cindemir-error-report-css(?:-v10[0-4])?">.*?</style>#s', '', $html ) ?? $html;
-	$tag  = '<style id="cindemir-error-report-css-v104">' . cindemir_er_css() . '</style>';
+	$html = preg_replace( '#<style id="cindemir-error-report-css(?:-v10[0-5])?">.*?</style>#s', '', $html ) ?? $html;
+	$tag  = '<style id="cindemir-error-report-css-v105">' . cindemir_er_css() . '</style>';
 	return preg_replace( '/<\/head>/i', $tag . '</head>', $html, 1 ) ?? $html;
 }
 

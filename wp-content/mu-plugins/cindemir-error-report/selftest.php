@@ -53,7 +53,7 @@ er_ok( 'sr-only Turkish', str_contains( $out, '>Menüyü aç<' ) && ! str_contai
 er_ok( 'desk photo script removed', ! str_contains( $out, 'cindemir-services-desk-photo' ) || ( str_contains( $out, 'display:none' ) && ! str_contains( $out, '<script id="cindemir-services-desk-photo">' ) ) );
 er_ok( 'footer KVKK injected', str_contains( $out, 'cdm-footer-kvkk' ) && str_contains( $out, '/privacy-settings-page/' ) );
 er_ok( 'hero css present', str_contains( $out, 'elementor-element-93a25f4' ) );
-er_ok( 'css v104 marker', str_contains( $out, 'id="cindemir-error-report-css-v104"' ) );
+er_ok( 'css v105 marker', str_contains( $out, 'id="cindemir-error-report-css-v105"' ) );
 $orphan = cindemir_er_transform_html( '<p>no head</p>', '/' );
 er_ok( 'does not prepend css outside document', ! str_starts_with( ltrim( $orphan ), '<style' ) && str_contains( $orphan, '<p>no head</p>' ) );
 $frag = '<div id="cindemir-baro-verification-bar"><a href="https://baronet.istanbulbarosu.org.tr/avukat/belge_dogrulama?lang=EN&#038;onayno=HBE4U7ES3DM6C52&#038;tck=11111111111">x</a></div>';
@@ -135,6 +135,10 @@ $en_no_zh_header = cindemir_er_maybe_inject_zh_header(
 	$zh_header
 );
 er_ok( 'header inject is ZH-home only', ! str_contains( $en_no_zh_header, 'menu-primary-zn' ) );
+$zh_auto = cindemir_er_maybe_inject_zh_header( $zh_miss, '/zh/' );
+er_ok( 'ZH header fallback works without wp_nav_menu', str_contains( $zh_auto, 'id="menu-primary-zn"' ) && str_contains( $zh_auto, '联系我们' ) );
+er_ok( 'ZH fallback has no soliciting CTA', ! str_contains( $zh_auto, 'hukuki destek' ) && ! str_contains( $zh_auto, '法律协助' ) );
+er_ok( 'ZH fallback has no telegram FAB', ! str_contains( $zh_auto, 'cindemir-tg-button' ) );
 
 echo $fail === 0 ? "\nALL OK\n" : "\n$fail FAILED\n";
 exit( $fail === 0 ? 0 : 1 );

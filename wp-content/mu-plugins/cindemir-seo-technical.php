@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Cindemir Technical SEO
  * Description: Canonical language homepages, schema cleanup, robots, REST hardening, ads.txt, favicon, RSS, and security headers for cindemir.av.tr.
- * Version: 1.1.4
+ * Version: 1.1.5
  * Author: Cindemir Hukuk Bürosu
  */
 
@@ -335,8 +335,9 @@ function cindemir_seo_stop_language_root_canonical( $redirect_url, $requested_ur
 
 /**
  * WPML/Polylang 301s /zh/ → 首页 then exits even if Location is cancelled,
- * which produced a 0-byte 301. Keep /zh/ as 200. Do not include the template
- * on wp/-1 — that skipped Elementor and the theme <header>.
+ * which produced a 0-byte 301. Keep /zh/ as 200 by rendering on wp (before
+ * template_redirect). 1.1.4 deferred include to template_redirect/12; Polylang
+ * still exited first → empty 301. Header is forced via Elementor boot + HTML inject.
  *
  * @param string|false $location
  * @return string|false
@@ -423,118 +424,88 @@ function cindemir_seo_zh_is_home_request(): bool {
 	return cindemir_seo_path_key( cindemir_seo_request_path() ) === '/zh';
 }
 
+function cindemir_seo_zh_switch_language(): void {
+	if ( has_action( 'wpml_switch_language' ) ) {
+		do_action( 'wpml_switch_language', 'zh' );
+	}
+	if ( function_exists( 'PLL' ) ) {
+		$pll = PLL();
+		if ( is_object( $pll ) && isset( $pll->model ) && method_exists( $pll->model, 'get_language' ) ) {
+			$lang = $pll->model->get_language( 'zh' );
+			if ( is_object( $lang ) ) {
+				$pll->curlang = $lang;
+			}
+		}
+	}
+}
+
+function cindemir_seo_zh_boot_elementor(): void {
+	if ( ! class_exists( '\Elementor\Plugin' ) || ! isset( \Elementor\Plugin::$instance ) ) {
+		return;
+	}
+	$plugin = \Elementor\Plugin::$instance;
+	if ( ! is_object( $plugin ) || ! isset( $plugin->frontend ) || ! is_object( $plugin->frontend ) ) {
+		return;
+	}
+	if ( ! method_exists( $plugin->frontend, 'init' ) ) {
+		return;
+	}
+	if ( did_action( 'elementor/frontend/init' ) ) {
+		return;
+	}
+	$plugin->frontend->init();
+}
+
 /**
- * @param mixed $fn
+ * Render /zh/ on wp, before template_redirect. Polylang/WPML wp_redirect+exit
+ * on template_redirect is what turned 1.1.4 into a 0-byte 301. 7a0f409 used
+ * this early include for 200; header is restored by Elementor boot here and
+ * by cindemir_er_maybe_inject_zh_header on the wp/-5 buffer.
  */
-function cindemir_seo_callback_label( $fn ): string {
-	if ( is_string( $fn ) ) {
-		return $fn;
-	}
-	if ( is_array( $fn ) && isset( $fn[0], $fn[1] ) ) {
-		$obj = $fn[0];
-		$cls = is_object( $obj ) ? get_class( $obj ) : (string) $obj;
-		return $cls . '::' . (string) $fn[1];
-	}
-	return '';
-}
-
-function cindemir_seo_zh_disable_language_redirects(): void {
-	if ( ! cindemir_seo_zh_is_home_request() || cindemir_seo_is_privileged_request() ) {
-		return;
-	}
-
-	add_filter( 'wpml_is_redirected', '__return_false', PHP_INT_MAX );
-	add_filter( 'pll_check_canonical_url', '__return_empty_string', PHP_INT_MAX );
-	add_filter( 'redirect_canonical', '__return_false', 0 );
-
-	global $wp_filter;
-	if ( ! isset( $wp_filter['template_redirect'] ) || ! is_object( $wp_filter['template_redirect'] ) ) {
-		return;
-	}
-	if ( empty( $wp_filter['template_redirect']->callbacks ) || ! is_array( $wp_filter['template_redirect']->callbacks ) ) {
-		return;
-	}
-
-	foreach ( $wp_filter['template_redirect']->callbacks as $priority => $callbacks ) {
-		if ( ! is_array( $callbacks ) ) {
-			continue;
-		}
-		foreach ( $callbacks as $cb ) {
-			if ( ! is_array( $cb ) || ! isset( $cb['function'] ) ) {
-				continue;
-			}
-			$fn    = $cb['function'];
-			$label = cindemir_seo_callback_label( $fn );
-			if ( $label === '' ) {
-				continue;
-			}
-			if ( ! preg_match( '/(wpml|sitepress|icl_|pll_|polylang)/i', $label ) ) {
-				continue;
-			}
-			if ( ! preg_match( '/(redirect|canonical)/i', $label ) ) {
-				continue;
-			}
-			remove_action( 'template_redirect', $fn, (int) $priority );
-		}
-	}
-}
-
-function cindemir_seo_zh_prepare_query(): void {
+function cindemir_seo_zh_home_render(): void {
 	static $done = false;
 	if ( $done || cindemir_seo_is_privileged_request() || ! cindemir_seo_zh_is_home_request() ) {
 		return;
 	}
-	$done = true;
 
 	$id = cindemir_seo_zh_page_id();
-	if ( $id > 0 ) {
-		if ( has_action( 'wpml_switch_language' ) ) {
-			do_action( 'wpml_switch_language', 'zh' );
-		}
-
-		$current = function_exists( 'get_queried_object_id' ) ? (int) get_queried_object_id() : 0;
-		if ( $current !== $id ) {
-			global $wp_query, $wp_the_query, $post;
-			$query = new WP_Query(
-				array(
-					'page_id'            => $id,
-					'post_status'        => 'publish',
-					'suppress_filters'   => false,
-					'no_found_rows'      => true,
-				)
-			);
-			if ( $query->have_posts() ) {
-				$wp_query                 = $query;
-				$wp_the_query             = $query;
-				$post                     = $query->post;
-				$query->is_page           = true;
-				$query->is_singular       = true;
-				$query->is_front_page     = true;
-				$query->is_home           = false;
-				$query->is_404            = false;
-				$query->queried_object    = $post;
-				$query->queried_object_id = $id;
-				setup_postdata( $post );
-			}
-		}
-	}
-
-	cindemir_seo_zh_force_200();
-	cindemir_seo_zh_disable_language_redirects();
-}
-
-/**
- * Include after Elementor Frontend::init (template_redirect/10) so the theme
- * header and #menu-primary-zn exist. Still exit 200 so a leftover language
- * canonical cannot 301+exit to a 0-byte body.
- */
-function cindemir_seo_zh_render_after_elementor(): void {
-	static $done = false;
-	if ( $done || cindemir_seo_is_privileged_request() || ! cindemir_seo_zh_is_home_request() ) {
+	if ( $id < 1 ) {
+		cindemir_seo_zh_force_200();
 		return;
 	}
+
 	$done = true;
+	cindemir_seo_zh_switch_language();
+
+	global $wp_query, $wp_the_query, $post;
+	$query = new WP_Query(
+		array(
+			'page_id'          => $id,
+			'post_status'      => 'publish',
+			'suppress_filters' => false,
+			'no_found_rows'    => true,
+		)
+	);
+	if ( ! $query->have_posts() ) {
+		cindemir_seo_zh_force_200();
+		$done = false;
+		return;
+	}
+
+	$wp_query                 = $query;
+	$wp_the_query             = $query;
+	$post                     = $query->post;
+	$query->is_page           = true;
+	$query->is_singular       = true;
+	$query->is_front_page     = true;
+	$query->is_home           = false;
+	$query->is_404            = false;
+	$query->queried_object    = $post;
+	$query->queried_object_id = $id;
+	setup_postdata( $post );
+
 	cindemir_seo_zh_force_200();
+	cindemir_seo_zh_boot_elementor();
 
 	$template = function_exists( 'get_page_template' ) ? get_page_template() : '';
 	if ( ( ! is_string( $template ) || $template === '' || ! is_readable( $template ) ) && function_exists( 'get_index_template' ) ) {
@@ -553,19 +524,15 @@ function cindemir_seo_zh_render_after_elementor(): void {
 
 	if ( function_exists( 'get_header' ) ) {
 		get_header();
-		if ( function_exists( 'have_posts' ) && have_posts() ) {
-			while ( have_posts() ) {
-				the_post();
-				the_content();
-			}
+		while ( $query->have_posts() ) {
+			$query->the_post();
+			the_content();
 		}
 		get_footer();
 		exit;
 	}
 }
-add_action( 'wp', 'cindemir_seo_zh_prepare_query', -1 );
-add_action( 'template_redirect', 'cindemir_seo_zh_disable_language_redirects', -100 );
-add_action( 'template_redirect', 'cindemir_seo_zh_render_after_elementor', 12 );
+add_action( 'wp', 'cindemir_seo_zh_home_render', -1 );
 
 add_filter( 'wpml_is_redirected', 'cindemir_seo_wpml_keep_language_root', 1 );
 function cindemir_seo_wpml_keep_language_root( $redirected ) {
