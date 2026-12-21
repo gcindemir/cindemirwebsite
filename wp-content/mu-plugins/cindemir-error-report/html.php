@@ -224,13 +224,106 @@ function cindemir_er_inject_footer_kvkk( string $html, string $path ): string {
 	return $html;
 }
 
+/**
+ * Remove only the desk-photo injector script. The previous [\s\S]*? pattern
+ * started at the first <script> in the document and ate through </head>/<body>
+ * until a later marker, which truncated /en/services/, /ru/services-ru/, and
+ * /zh/services-zn/ to ~41KB with no document title or H1.
+ */
 function cindemir_er_strip_desk_photo_script( string $html ): string {
-	$out = preg_replace(
-		'#<script\b[^>]*>[\s\S]*?cindemir-services-desk-photo[\s\S]*?</script>#i',
-		'',
+	if ( ! str_contains( $html, 'cindemir-services-desk-photo' ) ) {
+		return $html;
+	}
+
+	$out = preg_replace_callback(
+		'#<script\b[^>]*>.*?</script>#is',
+		static function ( $m ) {
+			return str_contains( $m[0], 'cindemir-services-desk-photo' ) ? '' : $m[0];
+		},
 		$html
 	);
 	return is_string( $out ) ? $out : $html;
+}
+
+/**
+ * ZH homepage include+exit used to skip the theme header. If the document is
+ * otherwise complete but has no <header>, insert the primary ZH menu.
+ */
+function cindemir_er_maybe_inject_zh_header( string $html, string $path, string $header = '' ): string {
+	if ( cindemir_er_path_key( $path ) !== '/zh' ) {
+		return $html;
+	}
+	if ( ! preg_match( '/<body\b/i', $html ) || preg_match( '/<header\b/i', $html ) ) {
+		return $html;
+	}
+	if ( str_contains( $html, 'id="menu-primary-zn"' ) ) {
+		return $html;
+	}
+	if ( $header === '' ) {
+		$header = cindemir_er_zh_header_markup();
+	}
+	if ( $header === '' || ! str_contains( $header, '<header' ) ) {
+		return $html;
+	}
+	if ( str_contains( $html, '<!-- Header Styles -->' ) ) {
+		return str_replace( '<!-- Header Styles -->', '<!-- Header Styles -->' . $header, $html );
+	}
+	$out = preg_replace( '/<body\b[^>]*>/i', '$0' . $header, $html, 1 );
+	return is_string( $out ) ? $out : $html;
+}
+
+function cindemir_er_zh_header_markup(): string {
+	if ( ! function_exists( 'wp_nav_menu' ) ) {
+		return '';
+	}
+
+	$args = array(
+		'theme_location' => 'primary',
+		'menu_class'     => 'nav',
+		'container'      => false,
+		'echo'           => false,
+		'fallback_cb'    => false,
+	);
+
+	$mobile = wp_nav_menu( array_merge( $args, array( 'menu_id' => 'menu-primary-zn' ) ) );
+	if ( ! is_string( $mobile ) || $mobile === '' ) {
+		$mobile = wp_nav_menu(
+			array(
+				'menu'        => 'primary-zn',
+				'menu_id'     => 'menu-primary-zn',
+				'menu_class'  => 'nav',
+				'container'   => false,
+				'echo'        => false,
+				'fallback_cb' => false,
+			)
+		);
+	}
+	if ( ! is_string( $mobile ) || $mobile === '' ) {
+		return '';
+	}
+
+	$desk = wp_nav_menu( array_merge( $args, array( 'menu_id' => 'menu-primary-zn-1' ) ) );
+	if ( ! is_string( $desk ) || $desk === '' ) {
+		$desk = $mobile;
+	}
+
+	$home  = cindemir_er_home();
+	$langs = '<nav class="cdm-m-langs" aria-label="Language">'
+		. '<a class="cdm-m-lang" href="' . $home . '/">TR</a>'
+		. '<a class="cdm-m-lang" href="' . $home . '/en/">EN</a>'
+		. '<a class="cdm-m-lang" href="' . $home . '/ru/">RU</a>'
+		. '<a class="cdm-m-lang is-current" href="' . $home . '/zh/" aria-current="page">中</a>'
+		. '</nav>';
+
+	return '<header id="home-inner" class="menu-wrapper style-1 elementor-menu-anchor">'
+		. '<div class="nav-bar-wrapper"><div class="container">'
+		. '<div class="navbar-header">' . $langs
+		. '<button type="button" class="navbar-toggle" data-toggle="collapse" data-target=".navbar-collapse" aria-label="Menüyü aç">'
+		. '<span class="sr-only">Menüyü aç</span><i class="fas fa-bars fa-1x"></i></button></div>'
+		. '<div class="res-menu hidden-sm hidden-md hidden-lg"><div class="navbar-collapse collapse">'
+		. $mobile . '</div></div>'
+		. '<nav class="main-menu hidden-xs">' . $desk . '</nav>'
+		. '</div></div></header>';
 }
 
 function cindemir_er_fix_headings_and_alt( string $html ): string {
@@ -274,14 +367,14 @@ CSS;
 }
 
 function cindemir_er_inject_css( string $html ): string {
-	if ( str_contains( $html, 'id="cindemir-error-report-css-v103"' ) ) {
+	if ( str_contains( $html, 'id="cindemir-error-report-css-v104"' ) ) {
 		return $html;
 	}
 	if ( ! preg_match( '/<\/head>/i', $html ) ) {
 		return $html;
 	}
-	$html = preg_replace( '#<style id="cindemir-error-report-css(?:-v10[12])?">.*?</style>#s', '', $html ) ?? $html;
-	$tag  = '<style id="cindemir-error-report-css-v103">' . cindemir_er_css() . '</style>';
+	$html = preg_replace( '#<style id="cindemir-error-report-css(?:-v10[0-4])?">.*?</style>#s', '', $html ) ?? $html;
+	$tag  = '<style id="cindemir-error-report-css-v104">' . cindemir_er_css() . '</style>';
 	return preg_replace( '/<\/head>/i', $tag . '</head>', $html, 1 ) ?? $html;
 }
 
@@ -316,5 +409,6 @@ function cindemir_er_transform_html( string $html, string $path = '/' ): string 
 	}
 
 	$html = cindemir_er_inject_css( $html );
+	$html = cindemir_er_maybe_inject_zh_header( $html, $path );
 	return $html;
 }

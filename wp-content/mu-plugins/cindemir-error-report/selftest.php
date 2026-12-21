@@ -53,7 +53,7 @@ er_ok( 'sr-only Turkish', str_contains( $out, '>Menüyü aç<' ) && ! str_contai
 er_ok( 'desk photo script removed', ! str_contains( $out, 'cindemir-services-desk-photo' ) || ( str_contains( $out, 'display:none' ) && ! str_contains( $out, '<script id="cindemir-services-desk-photo">' ) ) );
 er_ok( 'footer KVKK injected', str_contains( $out, 'cdm-footer-kvkk' ) && str_contains( $out, '/privacy-settings-page/' ) );
 er_ok( 'hero css present', str_contains( $out, 'elementor-element-93a25f4' ) );
-er_ok( 'css v103 marker', str_contains( $out, 'id="cindemir-error-report-css-v103"' ) );
+er_ok( 'css v104 marker', str_contains( $out, 'id="cindemir-error-report-css-v104"' ) );
 $orphan = cindemir_er_transform_html( '<p>no head</p>', '/' );
 er_ok( 'does not prepend css outside document', ! str_starts_with( ltrim( $orphan ), '<style' ) && str_contains( $orphan, '<p>no head</p>' ) );
 $frag = '<div id="cindemir-baro-verification-bar"><a href="https://baronet.istanbulbarosu.org.tr/avukat/belge_dogrulama?lang=EN&#038;onayno=HBE4U7ES3DM6C52&#038;tck=11111111111">x</a></div>';
@@ -97,6 +97,44 @@ er_ok( 'foreigners H1 drops trailing 1', str_contains( $en_h1, 'Foreigners and I
 
 er_ok( 'no soliciting CTA copy added', ! str_contains( $out, 'hukuki destek' ) );
 er_ok( 'does not print sample tckn in output', ! str_contains( $out, '58612509084' ) );
+
+$hub = '<!DOCTYPE html><html lang="en-US"><head><style id="cindemir-joinchat-mobile">x</style>'
+	. '<script id="cindemir-joinchat-mobile-js">void 0;</script>'
+	. '<title>Services | Cindemir Law Office</title></head>'
+	. '<body><header id="home-inner" class="menu-wrapper"><ul id="menu-primary-en"></ul></header>'
+	. '<h1>Our Services</h1>'
+	. '<script id="cindemir-services-desk-photo">(function(){document.querySelector(".cindemir-services-desk-photo")})</script>'
+	. '<footer>end</footer></body></html>';
+$hub_out = cindemir_er_transform_html( $hub, '/en/services/' );
+er_ok( 'services hub keeps doctype', str_contains( $hub_out, '<!DOCTYPE html>' ) );
+er_ok( 'services hub keeps </head>', str_contains( $hub_out, '</head>' ) );
+er_ok( 'services hub keeps <body>', str_contains( $hub_out, '<body>' ) );
+er_ok( 'services hub keeps document title', str_contains( $hub_out, '<title>Services | Cindemir Law Office</title>' ) );
+er_ok( 'services hub keeps H1', str_contains( $hub_out, '<h1>Our Services</h1>' ) );
+er_ok( 'services hub keeps header', str_contains( $hub_out, '<header' ) );
+er_ok( 'services hub drops desk-photo script', ! str_contains( $hub_out, '<script id="cindemir-services-desk-photo">' ) );
+er_ok( 'services hub not truncated to footer-only', str_contains( $hub_out, 'joinchat-mobile-js' ) && str_contains( $hub_out, '<footer>end</footer>' ) );
+
+$zh_miss = '<!DOCTYPE html><html lang="zh-CN"><head><title>Cindemir 律师事务所</title></head>'
+	. '<body class="home"><!-- Header Styles -->'
+	. '<section id="parallax-bg"><h1>欢迎来到 Cindemir 律师事务所</h1></section></body></html>';
+$zh_header = '<header id="home-inner" class="menu-wrapper"><ul id="menu-primary-zn"><li><a href="/zh/">我们是谁</a></li><li><a href="/zh/contact-zn/">联系我们</a></li></ul></header>';
+$zh_out = cindemir_er_maybe_inject_zh_header( $zh_miss, '/zh/', $zh_header );
+er_ok( 'ZH home injects header when missing', str_contains( $zh_out, '<header' ) && str_contains( $zh_out, 'id="menu-primary-zn"' ) );
+er_ok( 'ZH home keeps H1 after header inject', str_contains( $zh_out, '<h1>欢迎来到 Cindemir 律师事务所</h1>' ) );
+er_ok( 'ZH inject is after Header Styles', (int) strpos( $zh_out, '<!-- Header Styles -->' ) < (int) strpos( $zh_out, '<header' ) );
+$zh_keep = cindemir_er_maybe_inject_zh_header(
+	'<!DOCTYPE html><html><head></head><body><!-- Header Styles --><header id="home-inner" class="menu-wrapper"><ul id="menu-primary-zn"></ul></header><h1>欢迎来到</h1></body></html>',
+	'/zh/',
+	'<header id="dup">x</header>'
+);
+er_ok( 'ZH home does not duplicate existing header', substr_count( $zh_keep, '<header' ) === 1 && ! str_contains( $zh_keep, 'id="dup"' ) );
+$en_no_zh_header = cindemir_er_maybe_inject_zh_header(
+	'<!DOCTYPE html><html><head></head><body class="home"><h1>Welcome</h1></body></html>',
+	'/en/',
+	$zh_header
+);
+er_ok( 'header inject is ZH-home only', ! str_contains( $en_no_zh_header, 'menu-primary-zn' ) );
 
 echo $fail === 0 ? "\nALL OK\n" : "\n$fail FAILED\n";
 exit( $fail === 0 ? 0 : 1 );
