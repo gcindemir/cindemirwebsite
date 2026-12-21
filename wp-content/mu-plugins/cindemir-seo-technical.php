@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Cindemir Technical SEO
  * Description: Canonical language homepages, schema cleanup, robots, REST hardening, ads.txt, favicon, RSS, and security headers for cindemir.av.tr.
- * Version: 1.0.0
+ * Version: 1.1.5
  * Author: Cindemir Hukuk Bürosu
  */
 
@@ -233,6 +233,11 @@ function cindemir_seo_language_home_redirects(): void {
 	}
 
 	$path   = cindemir_seo_request_path();
+	$key    = cindemir_seo_path_key( $path );
+	if ( preg_match( '#^/(en|ru|zh)$#', $key ) ) {
+		return;
+	}
+
 	$target = cindemir_seo_language_root_target( $path );
 	if ( $target === null || $path === $target ) {
 		return;
@@ -299,17 +304,290 @@ function cindemir_seo_language_prefix_mismatch(): void {
 	exit;
 }
 
-add_filter( 'redirect_canonical', 'cindemir_seo_stop_language_root_canonical', 1, 2 );
+add_filter( 'redirect_canonical', 'cindemir_seo_stop_language_root_canonical', 0, 2 );
 function cindemir_seo_stop_language_root_canonical( $redirect_url, $requested_url ) {
-	$path = rawurldecode( (string) wp_parse_url( (string) $requested_url, PHP_URL_PATH ) );
-	if ( preg_match( '#^/(en|ru|zh)/?$#', $path ) ) {
+	$candidates = array( (string) $requested_url );
+	if ( isset( $_SERVER['REQUEST_URI'] ) ) {
+		$candidates[] = (string) $_SERVER['REQUEST_URI'];
+	}
+	foreach ( $candidates as $candidate ) {
+		$path = (string) wp_parse_url( $candidate, PHP_URL_PATH );
+		if ( $path === '' ) {
+			$path = $candidate;
+		}
+		$path = rawurldecode( $path );
+		if ( preg_match( '#^/(en|ru|zh)/?$#', $path ) ) {
+			return false;
+		}
+	}
+
+	$req_key = cindemir_seo_path_key( cindemir_seo_request_path() );
+	if ( preg_match( '#^/(en|ru|zh)$#', $req_key ) ) {
+		$dest_path = rawurldecode( (string) wp_parse_url( (string) $redirect_url, PHP_URL_PATH ) );
+		$dest_key  = cindemir_seo_path_key( $dest_path );
+		if ( isset( cindemir_seo_home_path_map()[ $dest_key ] ) ) {
+			return false;
+		}
+	}
+
+	return $redirect_url;
+}
+
+/**
+ * WPML/Polylang 301s /zh/ → 首页 then exits even if Location is cancelled,
+ * which produced a 0-byte 301. Keep /zh/ as 200 by rendering on wp (before
+ * template_redirect). 1.1.4 deferred include to template_redirect/12; Polylang
+ * still exited first → empty 301. Header is forced via Elementor boot + HTML inject.
+ *
+ * @param string|false $location
+ * @return string|false
+ */
+function cindemir_seo_block_ugly_home_redirect( $location, $status = 302 ) {
+	if ( ! is_string( $location ) || $location === '' ) {
+		return $location;
+	}
+	if ( cindemir_seo_is_privileged_request() ) {
+		return $location;
+	}
+
+	$req_key = cindemir_seo_path_key( cindemir_seo_request_path() );
+	if ( $req_key === '/zh' ) {
 		return false;
 	}
-	return $redirect_url;
+	if ( ! preg_match( '#^/(en|ru)$#', $req_key ) ) {
+		return $location;
+	}
+
+	$dest_path = wp_parse_url( $location, PHP_URL_PATH );
+	if ( ! is_string( $dest_path ) || $dest_path === '' ) {
+		return $location;
+	}
+
+	$dest_key = cindemir_seo_path_key( $dest_path );
+	$map      = cindemir_seo_home_path_map();
+	if ( isset( $map[ $dest_key ] ) && rtrim( $map[ $dest_key ], '/' ) === $req_key ) {
+		return false;
+	}
+
+	return $location;
+}
+add_filter( 'wp_redirect', 'cindemir_seo_block_ugly_home_redirect', 0, 2 );
+
+function cindemir_seo_zh_page_id(): int {
+	static $cached = null;
+	if ( $cached !== null ) {
+		return $cached;
+	}
+	$cached = 0;
+
+	$front = (int) get_option( 'page_on_front' );
+	if ( $front > 0 ) {
+		$translated = apply_filters( 'wpml_object_id', $front, 'page', false, 'zh' );
+		if ( is_numeric( $translated ) && (int) $translated > 0 ) {
+			$name = (string) get_post_field( 'post_name', (int) $translated );
+			if ( $name === '首页' || rawurldecode( $name ) === '首页' || (int) $translated !== $front ) {
+				$cached = (int) $translated;
+				return $cached;
+			}
+		}
+	}
+
+	$found = get_posts(
+		array(
+			'post_type'              => 'page',
+			'name'                   => '首页',
+			'post_status'            => 'publish',
+			'numberposts'            => 1,
+			'suppress_filters'       => true,
+			'no_found_rows'          => true,
+			'update_post_meta_cache' => false,
+			'update_post_term_cache' => false,
+		)
+	);
+	if ( is_array( $found ) && isset( $found[0]->ID ) ) {
+		$cached = (int) $found[0]->ID;
+	}
+
+	return $cached;
+}
+
+function cindemir_seo_zh_force_200(): void {
+	if ( headers_sent() ) {
+		return;
+	}
+	header_remove( 'Location' );
+	status_header( 200 );
+	header( 'Content-Type: text/html; charset=UTF-8' );
+}
+
+function cindemir_seo_zh_is_home_request(): bool {
+	return cindemir_seo_path_key( cindemir_seo_request_path() ) === '/zh';
+}
+
+function cindemir_seo_zh_switch_language(): void {
+	if ( has_action( 'wpml_switch_language' ) ) {
+		do_action( 'wpml_switch_language', 'zh' );
+	}
+	if ( function_exists( 'PLL' ) ) {
+		$pll = PLL();
+		if ( is_object( $pll ) && isset( $pll->model ) && method_exists( $pll->model, 'get_language' ) ) {
+			$lang = $pll->model->get_language( 'zh' );
+			if ( is_object( $lang ) ) {
+				$pll->curlang = $lang;
+			}
+		}
+	}
+}
+
+function cindemir_seo_zh_boot_elementor(): void {
+	if ( ! class_exists( '\Elementor\Plugin' ) || ! isset( \Elementor\Plugin::$instance ) ) {
+		return;
+	}
+	$plugin = \Elementor\Plugin::$instance;
+	if ( ! is_object( $plugin ) || ! isset( $plugin->frontend ) || ! is_object( $plugin->frontend ) ) {
+		return;
+	}
+	if ( ! method_exists( $plugin->frontend, 'init' ) ) {
+		return;
+	}
+	if ( did_action( 'elementor/frontend/init' ) ) {
+		return;
+	}
+	$plugin->frontend->init();
+}
+
+/**
+ * Render /zh/ on wp, before template_redirect. Polylang/WPML wp_redirect+exit
+ * on template_redirect is what turned 1.1.4 into a 0-byte 301. 7a0f409 used
+ * this early include for 200; header is restored by Elementor boot here and
+ * by cindemir_er_maybe_inject_zh_header on the wp/-5 buffer.
+ */
+function cindemir_seo_zh_home_render(): void {
+	static $done = false;
+	if ( $done || cindemir_seo_is_privileged_request() || ! cindemir_seo_zh_is_home_request() ) {
+		return;
+	}
+
+	$id = cindemir_seo_zh_page_id();
+	if ( $id < 1 ) {
+		cindemir_seo_zh_force_200();
+		return;
+	}
+
+	$done = true;
+	cindemir_seo_zh_switch_language();
+
+	global $wp_query, $wp_the_query, $post;
+	$query = new WP_Query(
+		array(
+			'page_id'          => $id,
+			'post_status'      => 'publish',
+			'suppress_filters' => false,
+			'no_found_rows'    => true,
+		)
+	);
+	if ( ! $query->have_posts() ) {
+		cindemir_seo_zh_force_200();
+		$done = false;
+		return;
+	}
+
+	$wp_query                 = $query;
+	$wp_the_query             = $query;
+	$post                     = $query->post;
+	$query->is_page           = true;
+	$query->is_singular       = true;
+	$query->is_front_page     = true;
+	$query->is_home           = false;
+	$query->is_404            = false;
+	$query->queried_object    = $post;
+	$query->queried_object_id = $id;
+	setup_postdata( $post );
+
+	cindemir_seo_zh_force_200();
+	cindemir_seo_zh_boot_elementor();
+
+	$template = function_exists( 'get_page_template' ) ? get_page_template() : '';
+	if ( ( ! is_string( $template ) || $template === '' || ! is_readable( $template ) ) && function_exists( 'get_index_template' ) ) {
+		$template = get_index_template();
+	}
+	if ( function_exists( 'apply_filters' ) ) {
+		$filtered = apply_filters( 'template_include', $template );
+		if ( is_string( $filtered ) && $filtered !== '' ) {
+			$template = $filtered;
+		}
+	}
+	if ( is_string( $template ) && $template !== '' && is_readable( $template ) ) {
+		include $template;
+		exit;
+	}
+
+	if ( function_exists( 'get_header' ) ) {
+		get_header();
+		while ( $query->have_posts() ) {
+			$query->the_post();
+			the_content();
+		}
+		get_footer();
+		exit;
+	}
+}
+add_action( 'wp', 'cindemir_seo_zh_home_render', -1 );
+
+add_filter( 'wpml_is_redirected', 'cindemir_seo_wpml_keep_language_root', 1 );
+function cindemir_seo_wpml_keep_language_root( $redirected ) {
+	$key = cindemir_seo_path_key( cindemir_seo_request_path() );
+	if ( preg_match( '#^/(en|ru|zh)$#', $key ) ) {
+		return false;
+	}
+	return $redirected;
+}
+
+add_filter( 'pll_check_canonical_url', 'cindemir_seo_pll_keep_language_root', 1 );
+function cindemir_seo_pll_keep_language_root( $url ) {
+	$key = cindemir_seo_path_key( cindemir_seo_request_path() );
+	if ( preg_match( '#^/(en|ru|zh)$#', $key ) ) {
+		return '';
+	}
+	return $url;
+}
+
+add_filter( 'request', 'cindemir_seo_language_root_request', 1 );
+function cindemir_seo_language_root_request( $vars ) {
+	if ( ! is_array( $vars ) ) {
+		return $vars;
+	}
+
+	$key = cindemir_seo_path_key( cindemir_seo_request_path() );
+	if ( $key !== '/zh' ) {
+		return $vars;
+	}
+
+	$zh_page = 0;
+	$front   = (int) get_option( 'page_on_front' );
+	if ( $front > 0 ) {
+		$translated = apply_filters( 'wpml_object_id', $front, 'page', false, 'zh' );
+		if ( is_numeric( $translated ) ) {
+			$zh_page = (int) $translated;
+		}
+	}
+
+	if ( $zh_page > 0 ) {
+		$vars['page_id'] = $zh_page;
+		unset( $vars['pagename'], $vars['name'], $vars['error'] );
+		return $vars;
+	}
+
+	$vars['pagename'] = '首页';
+	unset( $vars['error'] );
+	return $vars;
 }
 
 add_filter( 'wpseo_canonical', 'cindemir_seo_rewrite_home_url' );
 add_filter( 'wpseo_opengraph_url', 'cindemir_seo_rewrite_home_url' );
+add_filter( 'page_link', 'cindemir_seo_rewrite_home_url' );
+add_filter( 'post_type_link', 'cindemir_seo_rewrite_home_url' );
+add_filter( 'wpml_home_url', 'cindemir_seo_rewrite_home_url' );
 add_filter( 'wpml_alternate_hreflang', 'cindemir_seo_rewrite_home_url' );
 add_filter( 'wpml_hreflangs', 'cindemir_seo_rewrite_hreflang_map' );
 function cindemir_seo_rewrite_hreflang_map( $hreflangs ) {
@@ -431,33 +709,25 @@ function cindemir_seo_buffer_html( string $html ): string {
 		return $html;
 	}
 
-	$html = str_replace(
-		array(
-			'https://cindemir.av.tr/en/home-2/',
-			'https://cindemir.av.tr/en/home-2',
-			'https://cindemir.av.tr/ru/homepage-ru/',
-			'https://cindemir.av.tr/ru/homepage-ru',
-			'https://cindemir.av.tr/zh/首页/',
-			'https://cindemir.av.tr/zh/首页',
-			'https://cindemir.av.tr/zh/%e9%a6%96%e9%a1%b5/',
-			'https://cindemir.av.tr/zh/%e9%a6%96%e9%a1%b5',
-			'https://cindemir.av.tr/zh/%E9%A6%96%E9%A1%B5/',
-			'https://cindemir.av.tr/zh/%E9%A6%96%E9%A1%B5',
-		),
-		array(
-			'https://cindemir.av.tr/en/',
-			'https://cindemir.av.tr/en/',
-			'https://cindemir.av.tr/ru/',
-			'https://cindemir.av.tr/ru/',
-			'https://cindemir.av.tr/zh/',
-			'https://cindemir.av.tr/zh/',
-			'https://cindemir.av.tr/zh/',
-			'https://cindemir.av.tr/zh/',
-			'https://cindemir.av.tr/zh/',
-			'https://cindemir.av.tr/zh/',
-		),
-		$html
+	$home_pairs = array(
+		'https://cindemir.av.tr/en/home-2/'          => 'https://cindemir.av.tr/en/',
+		'https://cindemir.av.tr/en/home-2'           => 'https://cindemir.av.tr/en/',
+		'https://cindemir.av.tr/ru/homepage-ru/'     => 'https://cindemir.av.tr/ru/',
+		'https://cindemir.av.tr/ru/homepage-ru'      => 'https://cindemir.av.tr/ru/',
+		'https://cindemir.av.tr/zh/首页/'             => 'https://cindemir.av.tr/zh/',
+		'https://cindemir.av.tr/zh/首页'              => 'https://cindemir.av.tr/zh/',
+		'https://cindemir.av.tr/zh/%e9%a6%96%e9%a1%b5/' => 'https://cindemir.av.tr/zh/',
+		'https://cindemir.av.tr/zh/%e9%a6%96%e9%a1%b5'  => 'https://cindemir.av.tr/zh/',
+		'https://cindemir.av.tr/zh/%E9%A6%96%E9%A1%B5/' => 'https://cindemir.av.tr/zh/',
+		'https://cindemir.av.tr/zh/%E9%A6%96%E9%A1%B5'  => 'https://cindemir.av.tr/zh/',
+		'/zh/首页/'                                     => '/zh/',
+		'/zh/首页'                                      => '/zh/',
+		'/zh/%e9%a6%96%e9%a1%b5/'                       => '/zh/',
+		'/zh/%e9%a6%96%e9%a1%b5'                        => '/zh/',
+		'/zh/%E9%A6%96%E9%A1%B5/'                       => '/zh/',
+		'/zh/%E9%A6%96%E9%A1%B5'                        => '/zh/',
 	);
+	$html = str_replace( array_keys( $home_pairs ), array_values( $home_pairs ), $html );
 
 	$services = cindemir_seo_services_url();
 	$replaced = preg_replace(
@@ -633,6 +903,17 @@ function cindemir_seo_posts_per_rss() {
 add_filter( 'pre_option_rss_use_excerpt', 'cindemir_seo_rss_excerpt' );
 function cindemir_seo_rss_excerpt() {
 	return '1';
+}
+
+add_action( 'send_headers', 'cindemir_seo_zh_send_200', 0 );
+function cindemir_seo_zh_send_200(): void {
+	if ( cindemir_seo_is_privileged_request() ) {
+		return;
+	}
+	if ( cindemir_seo_path_key( cindemir_seo_request_path() ) !== '/zh' ) {
+		return;
+	}
+	cindemir_seo_zh_force_200();
 }
 
 add_action( 'send_headers', 'cindemir_seo_security_and_cache_headers' );
