@@ -8,7 +8,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const CINDEMIR_CWV_MARKER = 'cindemir-cwv-css-v101';
+const CINDEMIR_CWV_MARKER = 'cindemir-cwv-css-v102';
 const CINDEMIR_CWV_HERO_PNG = 'https://cindemir.av.tr/wp-content/uploads/2026/11/cindemir-team-meeting-2026.png';
 const CINDEMIR_CWV_HERO_OLD = 'https://cindemir.av.tr/wp-content/uploads/2019/12/rsz_18-2.webp';
 
@@ -45,11 +45,12 @@ function cindemir_cwv_critical_css(): string {
 	return <<<'CSS'
 html{background:#fff}
 body{margin:0;color:#222;font-family:Arial,Helvetica,sans-serif}
-body.single div.page-title,body.single-post div.page-title,body.post-template-default div.page-title,body.wp-singular div.page-title{background:#2e5f5f;padding:0!important;margin:0}
-body.single .page-title .section-title.page-title,body.single-post .page-title .section-title.page-title,body.post-template-default .page-title .section-title.page-title,body.wp-singular .page-title .section-title.page-title{padding:16px 12px 12px!important}
-body.single .page-title .main-title,body.single-post .page-title .main-title,body.post-template-default .page-title .main-title,body.wp-singular .page-title .main-title{color:#fff!important;font-family:Arial,Helvetica,sans-serif!important;font-weight:700!important;line-height:1.3!important;margin:0!important;padding:.85rem .75rem!important;font-size:clamp(1.35rem,4.2vw,2rem)!important;visibility:visible!important;opacity:1!important}
+body.single div.page-title,body.single-post div.page-title,body.post-template-default div.page-title,body.page:not(.home) div.page-title,body.wp-singular:not(.home) div.page-title,body.archive div.page-title,body.search div.page-title{background:#2e5f5f;padding:0!important;margin:0}
+body.single .page-title .section-title.page-title,body.single-post .page-title .section-title.page-title,body.post-template-default .page-title .section-title.page-title,body.page:not(.home) .page-title .section-title.page-title,body.wp-singular:not(.home) .page-title .section-title.page-title,body.archive .page-title .section-title.page-title,body.search .page-title .section-title.page-title{padding:72px 16px 16px!important}
+body.single .page-title .main-title,body.single-post .page-title .main-title,body.post-template-default .page-title .main-title,body.page:not(.home) .page-title .main-title,body.wp-singular:not(.home) .page-title .main-title,body.archive .page-title .main-title,body.search .page-title .main-title,body.single h1.entry-title,body.page:not(.home) h1.entry-title{color:#fff!important;font-family:Arial,Helvetica,sans-serif!important;font-weight:700!important;line-height:1.3!important;margin:0!important;padding:.25rem .5rem .5rem!important;font-size:clamp(1.35rem,4.2vw,2rem)!important;visibility:visible!important;opacity:1!important}
 .bread-crumb{display:none!important}
-@media(max-width:767px){header.menu-wrapper,body header.menu-wrapper{position:sticky!important;top:0!important;background:#2e5f5f!important;z-index:1001!important}body.single .page-title .section-title.page-title,body.single-post .page-title .section-title.page-title,body.post-template-default .page-title .section-title.page-title{padding-top:20px!important;padding-bottom:16px!important}}
+@media(max-width:767px){header.menu-wrapper,body header.menu-wrapper,body header.menu-wrapper.fixed,body.single header.menu-wrapper.fixed,body.page:not(.home) header.menu-wrapper.fixed{position:sticky!important;top:0!important;left:auto!important;right:auto!important;width:100%!important;background:#2e5f5f!important;z-index:1001!important}body.single .page-title .section-title.page-title,body.single-post .page-title .section-title.page-title,body.post-template-default .page-title .section-title.page-title,body.page:not(.home) .page-title .section-title.page-title,body.wp-singular:not(.home) .page-title .section-title.page-title,body.archive .page-title .section-title.page-title{padding:16px 12px 14px!important}}
+@media(min-width:768px){html body.home .elementor-element-93a25f4,html body.home .elementor-element-93a25f4>.elementor-widget-wrap{background-color:transparent!important;background-image:none!important}html body.home .elementor-element-93a25f4 .elementor-widget-image,html body.home .elementor-element-93a25f4 .elementor-widget-container{height:100%!important;padding:0!important;margin:0!important}html body.home .elementor-element-93a25f4 img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:left center!important;display:block!important}}
 CSS;
 }
 
@@ -150,7 +151,7 @@ function cindemir_cwv_inject_critical( string $html ): string {
 	if ( str_contains( $html, 'id="' . CINDEMIR_CWV_MARKER . '"' ) ) {
 		return $html;
 	}
-	$html = preg_replace( '#<style id="cindemir-cwv-css-v100">.*?</style>\s*#s', '', $html, 1 ) ?? $html;
+	$html = preg_replace( '#<style id="cindemir-cwv-css-v10[0-9]">.*?</style>\s*#s', '', $html, 1 ) ?? $html;
 	if ( ! str_contains( strtolower( $html ), '</head>' ) ) {
 		return $html;
 	}
