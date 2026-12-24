@@ -8,12 +8,16 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const CINDEMIR_CWV_MARKER = 'cindemir-cwv-css-v100';
+const CINDEMIR_CWV_MARKER = 'cindemir-cwv-css-v101';
 const CINDEMIR_CWV_HERO_PNG = 'https://cindemir.av.tr/wp-content/uploads/2026/11/cindemir-team-meeting-2026.png';
 const CINDEMIR_CWV_HERO_OLD = 'https://cindemir.av.tr/wp-content/uploads/2019/12/rsz_18-2.webp';
 
 /**
- * Stylesheets that block first paint of the article H1 (LCP on singles).
+ * Stylesheets that must not stay as a head <link rel=stylesheet>.
+ *
+ * v1.0.0 left <noscript><link rel=stylesheet></noscript> fallbacks in <head>
+ * (Chrome/Lighthouse/guest grep still treat those as blocking). v1.0.1 drops
+ * those tags and also catches the rest of elementor/assets/css/.
  *
  * @return list<string>
  */
@@ -22,9 +26,8 @@ function cindemir_cwv_async_needles(): array {
 		'krystal-style.min.css',
 		'krystal-style-responsive.min.css',
 		'joinchat.min.css',
-		'elementor/assets/css/frontend.min.css',
-		'elementor/assets/css/widget-heading.min.css',
-		'elementor/assets/css/widget-image.min.css',
+		'joinchat.css',
+		'elementor/assets/css/',
 		'/uploads/elementor/css/post-',
 	);
 }
@@ -58,7 +61,35 @@ function cindemir_cwv_fix_css_glue( string $html ): string {
 }
 
 /**
- * Convert matching render-blocking stylesheets to media=print + onload.
+ * Drop <noscript><link rel=stylesheet></noscript> for delayed CSS.
+ * Those fallbacks stay in <head> as real stylesheet tokens for guest grep
+ * and some parsers even when JS is on.
+ */
+function cindemir_cwv_strip_noscript_css( string $html ): string {
+	if ( ! str_contains( strtolower( $html ), '<noscript>' ) ) {
+		return $html;
+	}
+
+	return preg_replace_callback(
+		'#<noscript>\s*(<link\b[^>]*>)\s*</noscript>#i',
+		static function ( array $m ): string {
+			$tag = $m[1];
+			if ( ! preg_match( '/\bhref\s*=\s*(["\'])([^"\']+)\1/i', $tag, $hm ) ) {
+				return $m[0];
+			}
+			return cindemir_cwv_should_async_href( $hm[2] ) ? '' : $m[0];
+		},
+		$html
+	) ?? $html;
+}
+
+function cindemir_cwv_delay_script_id( string $href ): string {
+	return 'cindemir-cwv-css-' . substr( md5( $href ), 0, 8 );
+}
+
+/**
+ * Convert matching render-blocking stylesheets to a first-paint delay script.
+ * If the delay script already exists, delete leftover <link> copies.
  */
 function cindemir_cwv_async_css( string $html ): string {
 	if ( ! preg_match_all( '#<link\b[^>]*>#i', $html, $matches, PREG_OFFSET_CAPTURE ) ) {
@@ -98,31 +129,31 @@ function cindemir_cwv_async_css( string $html ): string {
 		if ( ! is_string( $href_js ) ) {
 			$href_js = '"' . str_replace( array( '\\', '"' ), array( '\\\\', '\\"' ), $href ) . '"';
 		}
-		$id = 'cindemir-cwv-css-' . substr( md5( $href ), 0, 8 );
+		$id = cindemir_cwv_delay_script_id( $href );
 		if ( str_contains( $html, 'id="' . $id . '"' ) ) {
+			$html   = substr_replace( $html, '', $offset, strlen( $tag ) );
+			$delta -= strlen( $tag );
 			continue;
 		}
 
 		$script = '<script id="' . $id . '" data-cindemir-cwv-async="1" data-no-optimize="1">(function(){var h=' . $href_js . ',l=0;function go(){if(l)return;l=1;var e=document.createElement("link");e.rel="stylesheet";e.href=h;document.head.appendChild(e);}function start(){if("requestAnimationFrame"in window)requestAnimationFrame(function(){setTimeout(go,0);});else setTimeout(go,0);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();})();</script>';
-		$noscript     = '<noscript>' . $tag . '</noscript>';
-		$replacement  = $script . $noscript;
 
-		$html   = substr_replace( $html, $replacement, $offset, strlen( $tag ) );
-		$delta += strlen( $replacement ) - strlen( $tag );
+		$html   = substr_replace( $html, $script, $offset, strlen( $tag ) );
+		$delta += strlen( $script ) - strlen( $tag );
 	}
 
 	return $html;
 }
 
 function cindemir_cwv_inject_critical( string $html ): string {
+	$block = '<style id="' . CINDEMIR_CWV_MARKER . '">' . cindemir_cwv_critical_css() . '</style>' . "\n";
 	if ( str_contains( $html, 'id="' . CINDEMIR_CWV_MARKER . '"' ) ) {
 		return $html;
 	}
+	$html = preg_replace( '#<style id="cindemir-cwv-css-v100">.*?</style>\s*#s', '', $html, 1 ) ?? $html;
 	if ( ! str_contains( strtolower( $html ), '</head>' ) ) {
 		return $html;
 	}
-
-	$block = '<style id="' . CINDEMIR_CWV_MARKER . '">' . cindemir_cwv_critical_css() . '</style>' . "\n";
 	return preg_replace( '#</head>#i', $block . '</head>', $html, 1 ) ?? $html;
 }
 
@@ -193,6 +224,7 @@ function cindemir_cwv_transform_html( string $html ): string {
 	}
 
 	$html = cindemir_cwv_fix_css_glue( $html );
+	$html = cindemir_cwv_strip_noscript_css( $html );
 	$html = cindemir_cwv_async_css( $html );
 	$html = cindemir_cwv_inject_critical( $html );
 	$html = cindemir_cwv_fix_homepage_preload( $html );

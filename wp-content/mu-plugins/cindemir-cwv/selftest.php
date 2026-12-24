@@ -38,13 +38,12 @@ HTML;
 
 $out = cindemir_cwv_transform_html( $article );
 cwv_ok( 'starts with doctype', str_starts_with( $out, '<!DOCTYPE' ) );
-cwv_ok( 'marker inside head', preg_match( '#<style id="cindemir-cwv-css-v100">[\s\S]*</style>\s*</head>#', $out ) === 1 );
+cwv_ok( 'marker inside head', preg_match( '#<style id="cindemir-cwv-css-v101">[\s\S]*</style>\s*</head>#', $out ) === 1 );
 cwv_ok( 'does not prepend css', ! str_starts_with( ltrim( $out ), '<style' ) );
 cwv_ok( 'glue closed', str_contains( $out, 'top:0!important}body.single' ) && ! str_contains( $out, 'importantbody' ) );
 cwv_ok( 'joinchat delayed', str_contains( $out, 'data-cindemir-cwv-async="1"' ) && str_contains( $out, 'joinchat.min.css' ) && str_contains( $out, '<script id="cindemir-cwv-css-' ) );
-cwv_ok( 'joinchat not render-blocking', ! preg_match( '#<link[^>]*rel=["\']stylesheet["\'][^>]*joinchat\.min\.css#', preg_replace( '#<noscript>.*?</noscript>#s', '', $out ) ?? $out ) );
+cwv_ok( 'joinchat no leftover link', ! preg_match( '#<link[^>]*joinchat\.min\.css#i', $out ) );
 cwv_ok( 'krystal delayed', str_contains( $out, 'krystal-style.min.css' ) && substr_count( $out, 'id="cindemir-cwv-css-' ) >= 2 );
-cwv_ok( 'joinchat noscript fallback', str_contains( $out, '<noscript><link rel="stylesheet" id="joinchat-css"' ) );
 cwv_ok( 'cta iletisim kept', str_contains( $out, 'İletişim' ) );
 cwv_ok( 'no telegram fab added', ! str_contains( $out, 'cindemir-tg-button' ) );
 cwv_ok( 'no kep invented', ! str_contains( strtolower( $out ), 'kep@' ) && ! str_contains( $out, 'KEP' ) );
@@ -53,7 +52,7 @@ cwv_ok( 'featured unlazy', str_contains( $out, 'fetchpriority="high"' ) && str_c
 cwv_ok( 'h1 kept', str_contains( $out, 'Binance Global ve Tahkim Klozu' ) );
 
 $twice = cindemir_cwv_transform_html( $out );
-cwv_ok( 'idempotent marker once', substr_count( $twice, 'id="cindemir-cwv-css-v100"' ) === 1 );
+cwv_ok( 'idempotent marker once', substr_count( $twice, 'id="cindemir-cwv-css-v101"' ) === 1 );
 cwv_ok( 'idempotent async once', substr_count( $twice, 'data-cindemir-cwv-async="1"' ) === substr_count( $out, 'data-cindemir-cwv-async="1"' ) );
 cwv_ok( 'idempotent glue', substr_count( $twice, 'top:0!important}body.single' ) === 1 );
 
@@ -68,11 +67,38 @@ HTML;
 $hout = cindemir_cwv_transform_html( $home );
 cwv_ok( 'homepage preload retargeted', str_contains( $hout, CINDEMIR_CWV_HERO_PNG ) && str_contains( $hout, 'rel="preload"' ) );
 cwv_ok( 'homepage old preload gone', ! preg_match( '#rel="preload"[^>]*rsz_18-2#', $hout ) );
-cwv_ok( 'elementor frontend delayed', str_contains( $hout, 'frontend.min.css' ) && str_contains( $hout, 'data-cindemir-cwv-async="1"' ) && ! preg_match( '#<link[^>]*rel=["\']stylesheet["\'][^>]*frontend\.min\.css#', preg_replace( '#<noscript>.*?</noscript>#s', '', $hout ) ?? $hout ) );
+cwv_ok( 'elementor frontend delayed', str_contains( $hout, 'frontend.min.css' ) && str_contains( $hout, 'data-cindemir-cwv-async="1"' ) );
+cwv_ok( 'elementor frontend no leftover link', ! preg_match( '#<link[^>]*frontend\.min\.css#i', $hout ) );
+
+$join_href = 'https://cindemir.av.tr/wp-content/plugins/creame-whatsapp-me/public/css/joinchat.min.css?ver=6.4.3';
+$join_id   = cindemir_cwv_delay_script_id( $join_href );
+$leftover  = '<!DOCTYPE html><html><head>'
+	. '<script id="' . $join_id . '" data-cindemir-cwv-async="1" data-no-optimize="1">(function(){var h="' . $join_href . '";})();</script>'
+	. '<noscript><link rel="stylesheet" id="joinchat-css" href="' . $join_href . '" media="all"></noscript>'
+	. '<link rel="stylesheet" id="joinchat-css" href="' . $join_href . '" media="all">'
+	. '</head><body class="single-post"><p>İletişim</p></body></html>';
+$lout = cindemir_cwv_transform_html( $leftover );
+cwv_ok( 'article leftover joinchat link gone', ! preg_match( '#<link[^>]*joinchat\.min\.css#i', $lout ) );
+cwv_ok( 'article leftover delay script kept', str_contains( $lout, 'id="' . $join_id . '"' ) );
+
+$front_href = 'https://cindemir.av.tr/wp-content/plugins/elementor/assets/css/frontend.min.css?ver=4.4.3';
+$front_id   = cindemir_cwv_delay_script_id( $front_href );
+$langhome   = '<!DOCTYPE html><html><head>'
+	. '<script id="' . $front_id . '" data-cindemir-cwv-async="1">(function(){var h="' . $front_href . '";})();</script>'
+	. '<noscript><link rel=\'stylesheet\' id=\'elementor-frontend-css\' href=\'' . $front_href . '\' media="all" /></noscript>'
+	. '<link rel=\'stylesheet\' id=\'widget-divider-css\' href=\'https://cindemir.av.tr/wp-content/plugins/elementor/assets/css/widget-divider.min.css?ver=4.4.3\' media=\'all\' />'
+	. '</head><body class="home"><p>Contact</p></body></html>';
+$langout = cindemir_cwv_transform_html( $langhome );
+cwv_ok( 'lang home frontend noscript gone', ! preg_match( '#<link[^>]*frontend\.min\.css#i', $langout ) );
+cwv_ok( 'lang home divider delayed', str_contains( $langout, 'widget-divider.min.css' ) && str_contains( $langout, 'data-cindemir-cwv-async="1"' ) && ! preg_match( '#<link[^>]*widget-divider#i', $langout ) );
+
+$v100 = '<!DOCTYPE html><html><head><style id="cindemir-cwv-css-v100">old</style></head><body></body></html>';
+$v101 = cindemir_cwv_transform_html( $v100 );
+cwv_ok( 'upgrades v100 marker', str_contains( $v101, 'id="cindemir-cwv-css-v101"' ) && ! str_contains( $v101, 'cindemir-cwv-css-v100' ) );
 
 $nohead = '<html><body>no head</body></html>';
 $nout = cindemir_cwv_transform_html( $nohead );
-cwv_ok( 'no head: do not prepend', ! str_contains( $nout, 'cindemir-cwv-css-v100' ) );
+cwv_ok( 'no head: do not prepend', ! str_contains( $nout, 'cindemir-cwv-css-v101' ) );
 
 $skip = '<link rel="stylesheet" href="https://cindemir.av.tr/wp-content/themes/krystalpro/css/other.css">';
 cwv_ok( 'unrelated css not async', ! str_contains( cindemir_cwv_async_css( $skip ), 'data-cindemir-cwv-async' ) );
@@ -91,9 +117,11 @@ foreach ( $fixtures as $path ) {
 	$base = basename( $path );
 	$got  = cindemir_cwv_transform_html( $raw );
 	cwv_ok( "$base doctype", str_starts_with( ltrim( $got ), '<!DOCTYPE' ) );
-	cwv_ok( "$base marker before /head", str_contains( $got, 'id="cindemir-cwv-css-v100"' ) && strpos( $got, 'id="cindemir-cwv-css-v100"' ) < strpos( $got, '</head>' ) );
+	cwv_ok( "$base marker before /head", str_contains( $got, 'id="cindemir-cwv-css-v101"' ) && strpos( $got, 'id="cindemir-cwv-css-v101"' ) < strpos( $got, '</head>' ) );
 	cwv_ok( "$base glue fixed or absent", ! str_contains( $got, 'importantbody' ) );
 	cwv_ok( "$base joinchat async if present", ! str_contains( $raw, 'joinchat.min.css' ) || str_contains( $got, 'data-cindemir-cwv-async="1"' ) );
+	cwv_ok( "$base no joinchat link", ! preg_match( '#<link[^>]*joinchat\.min\.css#i', $got ) );
+	cwv_ok( "$base no frontend.min.css link", ! preg_match( '#<link[^>]*frontend\.min\.css#i', $got ) );
 	cwv_ok( "$base no tck=", ! str_contains( $got, 'tck=' ) );
 	cwv_ok( "$base no kep@", ! str_contains( strtolower( $got ), 'kep@' ) );
 	cwv_ok( "$base no extra telegram fab", substr_count( $got, 'id="cindemir-tg-button"' ) === substr_count( $raw, 'id="cindemir-tg-button"' ) );
