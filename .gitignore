@@ -6,6 +6,8 @@
 !/README.md
 !/.github/
 !/.github/**
+!/preview-ilgili-yazilar/
+!/preview-ilgili-yazilar/**
 !/wp-content/
 
 # Ignore everything in wp-content except custom code directories.
