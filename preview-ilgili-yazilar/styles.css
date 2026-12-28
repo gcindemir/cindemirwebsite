@@ -50,6 +50,12 @@ img {
   letter-spacing: 0.04em;
   padding: 8px 12px;
   border-bottom: 1px solid #d9c27a;
+  line-height: 1.45;
+}
+
+.preview-banner a {
+  color: #1a4f8b;
+  text-decoration: underline;
 }
 
 .site-header {
@@ -231,9 +237,10 @@ article.entry li {
 .related {
   background: #f4f6f8;
   border: 1px solid #e2e6ea;
+  border-left: 4px solid var(--cdm-teal);
   border-radius: 8px;
   padding: 1rem 1.15rem 0.4rem;
-  margin: 2rem 0 1.5rem;
+  margin: 1.1rem 0 1.5rem;
   scroll-margin-top: 120px;
 }
 
