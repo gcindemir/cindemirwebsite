@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Cindemir Homepage Hero LCP
- * Description: Homepage-only: serve a compressed team-meeting WebP as the Elementor hero background, kill the PNG/courthouse CSS conflict, preload the LCP image, and stop lazy-loading it.
- * Version: 1.0.1
+ * Description: Homepage-only: compressed hero WebP plus deferred Google Maps iframe so Maps JS cannot block LCP.
+ * Version: 1.1.0
  * Author: Cindemir Hukuk Bürosu
  */
 
@@ -106,7 +106,98 @@ function cindemir_hero_lcp_css(): string {
 		min-height: 220px;
 	}
 }
+.home .elementor-widget-google_maps .elementor-custom-embed {
+	position: relative;
+	min-height: 300px;
+	background: #eef5f5;
+	overflow: hidden;
+}
+.home .elementor-widget-google_maps iframe {
+	display: block;
+	width: 100%;
+	min-height: 300px;
+	border: 0;
+	background: #eef5f5;
+}
+.home .cindemir-map-facade {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	margin: 0;
+	padding: 16px;
+	border: 0;
+	background: #eef5f5;
+	color: #1a3333;
+	font: 600 15px/1.3 Inter,"Helvetica Neue",Arial,sans-serif;
+	cursor: pointer;
+}
+.home .cindemir-map-facade[hidden] {
+	display: none !important;
+}
+.home .elementor-widget-google_maps.is-map-live .cindemir-map-facade {
+	display: none !important;
+}
 CSS;
+}
+
+function cindemir_hero_lcp_maps_js(): string {
+	return <<<'JS'
+(function(){
+	function iframe(){
+		return document.querySelector(".home iframe[data-cindemir-map],.home iframe[data-src*='maps.google.com']");
+	}
+	function load(){
+		var el=iframe();
+		if(!el)return;
+		var src=el.getAttribute("data-src");
+		if(!src||el.getAttribute("data-cindemir-map-loaded")==="1")return;
+		el.setAttribute("data-cindemir-map-loaded","1");
+		el.src=src;
+		var w=el.closest(".elementor-widget-google_maps");
+		if(w)w.classList.add("is-map-live");
+		var f=document.querySelector(".cindemir-map-facade");
+		if(f)f.hidden=true;
+	}
+	function setup(){
+		var el=iframe();
+		if(!el)return;
+		var box=el.closest(".elementor-custom-embed")||el.parentNode;
+		if(box&&!box.querySelector(".cindemir-map-facade")){
+			var b=document.createElement("button");
+			b.type="button";
+			b.className="cindemir-map-facade";
+			b.textContent="Ofis konumu — haritayı göster";
+			b.addEventListener("click",function(e){e.preventDefault();load();});
+			box.appendChild(b);
+		}
+		function watch(){
+			if(!("IntersectionObserver" in window)){load();return;}
+			var io=new IntersectionObserver(function(entries){
+				entries.forEach(function(en){
+					if(en.isIntersecting){load();io.disconnect();}
+				});
+			},{root:null,rootMargin:"0px",threshold:0.2});
+			io.observe(box);
+		}
+		if(document.readyState==="complete"){
+			if("requestIdleCallback" in window)requestIdleCallback(watch,{timeout:2500});
+			else setTimeout(watch,1);
+		}else{
+			window.addEventListener("load",function(){
+				if("requestIdleCallback" in window)requestIdleCallback(watch,{timeout:2500});
+				else setTimeout(watch,1);
+			},{once:true});
+		}
+	}
+	if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",setup,{once:true});
+	else setup();
+})();
+JS;
 }
 
 add_action( 'wp_head', 'cindemir_hero_lcp_head', 120 );
@@ -119,6 +210,7 @@ function cindemir_hero_lcp_head(): void {
 	echo '<link rel="preload" as="image" href="' . $mob . '" type="image/webp" media="(max-width: 767px)" fetchpriority="high">' . "\n";
 	echo '<link rel="preload" as="image" href="' . $full . '" type="image/webp" media="(min-width: 768px)" fetchpriority="high">' . "\n";
 	echo '<style id="cindemir-hero-lcp">' . cindemir_hero_lcp_css() . '</style>' . "\n";
+	echo '<script id="cindemir-hero-lcp-maps" data-no-optimize="1">' . cindemir_hero_lcp_maps_js() . '</script>' . "\n";
 }
 
 add_action( 'template_redirect', 'cindemir_hero_lcp_buffer_start', 3 );
@@ -188,6 +280,16 @@ function cindemir_hero_lcp_buffer_html( string $html ): string {
 		'$1',
 		$html
 	);
+
+	$map = preg_replace(
+		'#(<iframe\b[^>]*?)\ssrc="(https://maps\.google\.com/maps[^"]*)"([^>]*>)#i',
+		'$1 data-cindemir-map="1" data-src="$2"$3',
+		$html,
+		1
+	);
+	if ( is_string( $map ) ) {
+		$html = $map;
+	}
 
 	return is_string( $html ) ? $html : '';
 }
