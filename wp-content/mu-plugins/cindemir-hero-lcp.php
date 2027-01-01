@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Cindemir Homepage Hero LCP
  * Description: Homepage-only: serve a compressed team-meeting WebP as the Elementor hero background, kill the PNG/courthouse CSS conflict, preload the LCP image, and stop lazy-loading it.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: Cindemir Hukuk Bürosu
  */
 
@@ -121,7 +121,7 @@ function cindemir_hero_lcp_head(): void {
 	echo '<style id="cindemir-hero-lcp">' . cindemir_hero_lcp_css() . '</style>' . "\n";
 }
 
-add_action( 'template_redirect', 'cindemir_hero_lcp_buffer_start', 5 );
+add_action( 'template_redirect', 'cindemir_hero_lcp_buffer_start', 3 );
 function cindemir_hero_lcp_buffer_start(): void {
 	if ( ! cindemir_hero_lcp_is_homepage() || is_feed() || is_robots() ) {
 		return;
@@ -129,7 +129,7 @@ function cindemir_hero_lcp_buffer_start(): void {
 	ob_start( 'cindemir_hero_lcp_buffer_html' );
 }
 
-add_filter( 'rocket_buffer', 'cindemir_hero_lcp_buffer_html', 30 );
+add_filter( 'rocket_buffer', 'cindemir_hero_lcp_buffer_html', 999 );
 
 function cindemir_hero_lcp_buffer_html( string $html ): string {
 	if ( $html === '' || ! str_contains( $html, '<html' ) ) {
@@ -156,6 +156,16 @@ function cindemir_hero_lcp_buffer_html( string $html ): string {
 		),
 		$html
 	);
+
+	$slider = preg_replace(
+		'#(<div id="slider-inner"[^>]*data-image-src=")[^"]+(")#',
+		'$1' . $full . '$2',
+		$html,
+		1
+	);
+	if ( is_string( $slider ) ) {
+		$html = $slider;
+	}
 
 	$html = preg_replace(
 		'#<link rel="preload" as="image" href="[^"]*cindemir-team-meeting-2026\.png"[^>]*>#',
