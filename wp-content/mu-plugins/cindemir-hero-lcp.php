@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Cindemir Homepage Hero LCP
  * Description: Homepage-only: compressed hero WebP, deferred Maps iframe, and reserved Elementor hero geometry so desktop CLS cannot jump.
- * Version: 1.2.0
+ * Version: 1.2.1
  * Author: Cindemir Hukuk Bürosu
  */
 
@@ -99,6 +99,28 @@ function cindemir_hero_lcp_css(): string {
 	left: calc(50% - 50vw) !important;
 	right: auto !important;
 	position: relative;
+}
+.home .elementor-section .elementor-container {
+	display: flex;
+	margin-inline: auto;
+	position: relative;
+	flex-wrap: wrap;
+}
+.home .elementor-section.elementor-section-boxed > .elementor-container {
+	max-width: 1140px;
+}
+.home .elementor-section.elementor-section-items-middle > .elementor-container {
+	align-items: center;
+}
+@media (max-width: 1024px) {
+	.home .elementor-section.elementor-section-boxed > .elementor-container {
+		max-width: 1024px;
+	}
+}
+@media (max-width: 767px) {
+	.home .elementor-section.elementor-section-boxed > .elementor-container {
+		max-width: 767px;
+	}
 }
 .home img.wp-image-6184,
 .home img[src*="health-image"] {
