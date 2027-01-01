@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Cindemir Homepage Hero LCP
- * Description: Homepage-only: compressed hero WebP plus deferred Google Maps iframe so Maps JS cannot block LCP.
- * Version: 1.1.0
+ * Description: Homepage-only: compressed hero WebP, deferred Maps iframe, and reserved Elementor hero geometry so desktop CLS cannot jump.
+ * Version: 1.2.0
  * Author: Cindemir Hukuk Bürosu
  */
 
@@ -32,7 +32,7 @@ function cindemir_hero_lcp_is_homepage(): bool {
 		return true;
 	}
 	$id = (int) get_queried_object_id();
-	return in_array( $id, array( 771, 2445, 774 ), true );
+	return in_array( $id, array( 771, 2445, 774, 777 ), true );
 }
 
 function cindemir_hero_lcp_url( string $file ): string {
@@ -65,6 +65,8 @@ function cindemir_hero_lcp_css(): string {
 .elementor-2445 .elementor-element.elementor-element-8873fd6 > .elementor-motion-effects-container > .elementor-motion-effects-layer,
 .elementor-774 .elementor-element.elementor-element-8873fd6:not(.elementor-motion-effects-element-type-background),
 .elementor-774 .elementor-element.elementor-element-8873fd6 > .elementor-motion-effects-container > .elementor-motion-effects-layer,
+.elementor-777 .elementor-element.elementor-element-8873fd6:not(.elementor-motion-effects-element-type-background),
+.elementor-777 .elementor-element.elementor-element-8873fd6 > .elementor-motion-effects-container > .elementor-motion-effects-layer,
 .home .elementor-element-8873fd6:not(.elementor-motion-effects-element-type-background),
 .home .elementor-element-8873fd6 > .elementor-motion-effects-container > .elementor-motion-effects-layer,
 .home .elementor-element-03fc622:not(.elementor-motion-effects-element-type-background),
@@ -78,6 +80,25 @@ function cindemir_hero_lcp_css(): string {
 }
 .home .elementor-element-8873fd6 {
 	min-height: 280px;
+}
+@media (min-width: 768px) {
+	.home .elementor-element-8873fd6 {
+		min-height: 0;
+		padding: 0 0 400px 0 !important;
+	}
+	.home .elementor-element-8873fd6 > .elementor-container {
+		min-height: 53px;
+	}
+	.home .elementor-element-a709fa8 {
+		margin-top: -300px !important;
+	}
+}
+.home section.elementor-element-8873fd6.elementor-section-stretched {
+	width: 100vw !important;
+	max-width: 100vw !important;
+	left: calc(50% - 50vw) !important;
+	right: auto !important;
+	position: relative;
 }
 .home img.wp-image-6184,
 .home img[src*="health-image"] {
@@ -94,6 +115,8 @@ function cindemir_hero_lcp_css(): string {
 	.elementor-2445 .elementor-element.elementor-element-8873fd6 > .elementor-motion-effects-container > .elementor-motion-effects-layer,
 	.elementor-774 .elementor-element.elementor-element-8873fd6:not(.elementor-motion-effects-element-type-background),
 	.elementor-774 .elementor-element.elementor-element-8873fd6 > .elementor-motion-effects-container > .elementor-motion-effects-layer,
+	.elementor-777 .elementor-element.elementor-element-8873fd6:not(.elementor-motion-effects-element-type-background),
+	.elementor-777 .elementor-element.elementor-element-8873fd6 > .elementor-motion-effects-container > .elementor-motion-effects-layer,
 	.home .elementor-element-8873fd6:not(.elementor-motion-effects-element-type-background),
 	.home .elementor-element-8873fd6 > .elementor-motion-effects-container > .elementor-motion-effects-layer,
 	.home .elementor-element-03fc622:not(.elementor-motion-effects-element-type-background),
@@ -104,6 +127,10 @@ function cindemir_hero_lcp_css(): string {
 	}
 	.home .elementor-element-8873fd6 {
 		min-height: 220px;
+		padding-bottom: 120px !important;
+	}
+	.home .elementor-element-a709fa8 {
+		margin-top: -80px !important;
 	}
 }
 .home .elementor-widget-google_maps .elementor-custom-embed {
@@ -282,8 +309,8 @@ function cindemir_hero_lcp_buffer_html( string $html ): string {
 	);
 
 	$map = preg_replace(
-		'#(<iframe\b[^>]*?)\ssrc="(https://maps\.google\.com/maps[^"]*)"([^>]*>)#i',
-		'$1 data-cindemir-map="1" data-src="$2"$3',
+		'#(<iframe\b[^>]*?)\s+src="(https://maps\.google\.com/maps[^"]*)"#i',
+		'$1 data-cindemir-map="1" data-src="$2"',
 		$html,
 		1
 	);
@@ -297,5 +324,7 @@ function cindemir_hero_lcp_buffer_html( string $html ): string {
 function cindemir_hero_lcp_html_looks_like_homepage( string $html ): bool {
 	return str_contains( $html, 'elementor-771' )
 		|| str_contains( $html, 'elementor-2445' )
-		|| str_contains( $html, 'elementor-774' );
+		|| str_contains( $html, 'elementor-774' )
+		|| str_contains( $html, 'elementor-777' )
+		|| ( str_contains( $html, 'elementor-element-8873fd6' ) && str_contains( $html, 'home' ) );
 }
